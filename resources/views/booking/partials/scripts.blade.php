@@ -184,13 +184,10 @@
             tentColorOpen: false,
             tentColorCustomMode: false,
             tentColorPresets: [
-                { name: 'Putih + Mocca', dot: 'bg-[#C4A482]' },
-                { name: 'Putih + Pink', dot: 'bg-[#F4A7B9]' },
-                { name: 'Putih + Sage Green', dot: 'bg-[#8FBC8F]' },
-                { name: 'Putih + Biru Navy', dot: 'bg-[#1E3A8A]' },
                 { name: 'Full Putih', dot: 'bg-white border border-slate-300' },
-                { name: 'Kuning / Adat', dot: 'bg-[#EAB308]' },
-                { name: 'Full Hitam', dot: 'bg-[#18181B]' }
+                { name: 'Full Hitam', dot: 'bg-[#18181B]' },
+                { name: 'Putih + Cream', dot: 'bg-[#E8DCC4]' },
+                { name: 'Putih + Silver', dot: 'bg-[#CBD5E1]' }
             ],
             get selectedTentColorDot() {
                 const found = this.tentColorPresets.find(p => p.name === this.tentColorTheme);

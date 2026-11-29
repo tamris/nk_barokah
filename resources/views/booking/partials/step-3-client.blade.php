@@ -472,14 +472,14 @@
 
                                 <!-- Opsi: Custom Warna Lainnya -->
                                 <button type="button"
-                                        @click="tentColorCustomMode = true; tentColorOpen = false; $nextTick(() => document.getElementById('customColorInput')?.focus())"
+                                        @click="if (tentColorPresets.some(p => p.name === tentColorTheme)) tentColorTheme = ''; tentColorCustomMode = true; tentColorOpen = false; $nextTick(() => document.getElementById('customColorInput')?.focus())"
                                         :class="tentColorCustomMode 
                                             ? 'bg-brand-50 text-brand-800 font-bold border border-brand-200/70' 
                                             : 'text-slate-700 hover:bg-slate-50 hover:text-slate-900 border border-transparent font-medium'"
                                         class="w-full text-left px-3.5 py-2 text-xs rounded-xl transition flex items-center justify-between cursor-pointer group">
                                     <div class="flex items-center gap-2.5 min-w-0">
                                         <svg class="w-3.5 h-3.5 text-slate-400 group-hover:text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-                                        <span class="truncate font-semibold text-brand-700">Kombinasi Warna Lainnya...</span>
+                                        <span class="truncate font-semibold text-brand-700">Custom / Warna Lainnya...</span>
                                     </div>
                                     <template x-if="tentColorCustomMode">
                                         <svg class="w-4 h-4 text-brand-600 shrink-0 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">

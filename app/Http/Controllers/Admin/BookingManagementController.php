@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Jobs\SyncBookingToGoogleServicesJob;
+use App\Mail\BookingConfirmedMail;
 use App\Models\Addon;
 use App\Models\Booking;
 use App\Models\Package;
@@ -14,6 +15,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
 
 class BookingManagementController extends Controller
@@ -321,13 +324,30 @@ class BookingManagementController extends Controller
 
     public function confirm($id): RedirectResponse
     {
-        $booking = Booking::with('addons')->findOrFail($id);
+        $booking = Booking::with(['package', 'addons'])->findOrFail($id);
         $booking->update(['status' => 'confirmed']);
 
         SyncBookingToGoogleServicesJob::dispatch($booking);
 
+        $emailNote = '';
+        $recipientEmail = trim((string) ($booking->customer_email ?? ''));
+        if ($recipientEmail !== '' && $recipientEmail !== '-' && filter_var($recipientEmail, FILTER_VALIDATE_EMAIL)) {
+            try {
+                Mail::to($recipientEmail)->send(new BookingConfirmedMail($booking->fresh(['package', 'addons'])));
+                $emailNote = " Email konfirmasi & Invoice PDF telah dikirim ke {$recipientEmail}.";
+            } catch (\Throwable $e) {
+                Log::warning('Gagal mengirim email konfirmasi booking ke customer.', [
+                    'booking_id' => $booking->id,
+                    'invoice'    => $booking->invoice_number,
+                    'email'      => $recipientEmail,
+                    'error'      => $e->getMessage(),
+                ]);
+                $emailNote = " (Catatan: Email ke {$recipientEmail} belum terkirim, cek pengaturan MAIL di .env.)";
+            }
+        }
+
         return redirect()->route('admin.bookings.index', ['booking_id' => $booking->id])
-            ->with('success', "Reservasi #{$booking->invoice_number} atas nama {$booking->customer_name} berhasil diverifikasi & dikonfirmasi sah!");
+            ->with('success', "Reservasi #{$booking->invoice_number} atas nama {$booking->customer_name} berhasil diverifikasi & dikonfirmasi sah!{$emailNote}");
     }
 
     public function reject($id): RedirectResponse
