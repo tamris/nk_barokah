@@ -113,7 +113,8 @@
                     </svg>
                 </div>
                 <div class="min-w-0">
-                    <div class="text-xl sm:text-2xl font-bold text-slate-900 leading-none">
+                    <div class="text-xl sm:text-2xl font-bold text-slate-900 leading-none"
+                         x-text="isOwner ? (liveMetrics.today_schedule ?? 0) : (liveMetrics.today_field_tasks ?? 0)">
                         {{ ($isOwner ?? false) ? $metrics['today_schedule'] : ($metrics['today_field_tasks'] ?? 0) }}
                     </div>
                     <div class="text-[11px] sm:text-xs font-medium text-slate-500 mt-1 sm:mt-1.5 truncate">
@@ -131,19 +132,22 @@
                 </div>
                 <div class="min-w-0">
                     <div class="flex items-center gap-1.5 flex-wrap">
-                        <span class="text-xl sm:text-2xl font-bold text-slate-900 leading-none">
+                        <span class="text-xl sm:text-2xl font-bold text-slate-900 leading-none"
+                              x-text="isOwner ? (liveMetrics.upcoming_count ?? 0) : (liveMetrics.upcoming_field_tasks ?? 0)">
                             {{ ($isOwner ?? false) ? $metrics['upcoming_count'] : ($metrics['upcoming_field_tasks'] ?? 0) }}
                         </span>
                         @if($isOwner ?? false)
-                            @if($metrics['pending_count'] > 0)
-                                <span class="inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold bg-amber-50 text-amber-700 whitespace-nowrap">
-                                    {{ __('admin.dashboard.pending_badge', ['count' => $metrics['pending_count']]) }}
-                                </span>
-                            @else
-                                <span class="inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold bg-[#E6F4F1] text-brand-600 whitespace-nowrap">
-                                    {{ __('admin.dashboard.on_track') }}
-                                </span>
-                            @endif
+                            <span x-show="(liveMetrics.pending_count ?? 0) > 0"
+                                  x-cloak
+                                  x-text="(liveMetrics.pending_count ?? 0) + ' {{ app()->getLocale() === 'id' ? 'Menunggu' : 'Pending' }}'"
+                                  class="inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold bg-amber-50 text-amber-700 whitespace-nowrap">
+                                {{ __('admin.dashboard.pending_badge', ['count' => $metrics['pending_count']]) }}
+                            </span>
+                            <span x-show="(liveMetrics.pending_count ?? 0) === 0"
+                                  x-cloak
+                                  class="inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold bg-[#E6F4F1] text-brand-600 whitespace-nowrap">
+                                {{ __('admin.dashboard.on_track') }}
+                            </span>
                         @endif
                     </div>
                     <div class="text-[11px] sm:text-xs font-medium text-slate-500 mt-1 sm:mt-1.5 truncate">
@@ -161,7 +165,7 @@
                         </svg>
                     </div>
                     <div class="min-w-0">
-                        <div class="text-xl sm:text-2xl font-bold text-slate-900 leading-none">{{ $metrics['outstanding_count'] }}</div>
+                        <div class="text-xl sm:text-2xl font-bold text-slate-900 leading-none" x-text="liveMetrics.outstanding_count ?? 0">{{ $metrics['outstanding_count'] }}</div>
                         <div class="text-[11px] sm:text-xs font-medium text-slate-500 mt-1 sm:mt-1.5 truncate">{{ __('admin.dashboard.outstanding_invoices') }}</div>
                     </div>
                 </div>
@@ -174,7 +178,7 @@
                         </svg>
                     </div>
                     <div class="min-w-0">
-                        <div class="text-xl sm:text-2xl font-bold text-slate-900 leading-none tracking-tight">{{ $metrics['revenue_short'] }}</div>
+                        <div class="text-xl sm:text-2xl font-bold text-slate-900 leading-none tracking-tight" x-text="liveMetrics.revenue_short || 'Rp 0'">{{ $metrics['revenue_short'] }}</div>
                         <div class="text-[11px] sm:text-xs font-medium text-slate-500 mt-1 sm:mt-1.5 truncate">{{ __('admin.dashboard.revenue_month') }}</div>
                     </div>
                 </div>
@@ -187,7 +191,7 @@
                         </svg>
                     </div>
                     <div class="min-w-0">
-                        <div class="text-xl sm:text-2xl font-bold text-slate-900 leading-none">{{ $metrics['loading_soon_count'] ?? 0 }}</div>
+                        <div class="text-xl sm:text-2xl font-bold text-slate-900 leading-none" x-text="liveMetrics.loading_soon_count ?? 0">{{ $metrics['loading_soon_count'] ?? 0 }}</div>
                         <div class="text-[11px] sm:text-xs font-medium text-slate-500 mt-1 sm:mt-1.5 truncate">{{ __('admin.dashboard.tent_setup_next_2d') }}</div>
                     </div>
                 </div>
@@ -200,7 +204,7 @@
                         </svg>
                     </div>
                     <div class="min-w-0">
-                        <div class="text-xl sm:text-2xl font-bold text-slate-900 leading-none">{{ $metrics['pending_surveys_count'] ?? 0 }}</div>
+                        <div class="text-xl sm:text-2xl font-bold text-slate-900 leading-none" x-text="liveMetrics.pending_surveys_count ?? 0">{{ $metrics['pending_surveys_count'] ?? 0 }}</div>
                         <div class="text-[11px] sm:text-xs font-medium text-slate-500 mt-1 sm:mt-1.5 truncate">{{ __('admin.dashboard.pending_surveys') }}</div>
                     </div>
                 </div>

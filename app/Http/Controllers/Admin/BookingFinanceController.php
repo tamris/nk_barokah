@@ -5,9 +5,12 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Jobs\SyncBookingToGoogleServicesJob;
 use App\Models\Booking;
+use App\Models\CashFlowEntry;
 use App\Models\Setting;
+use App\Services\FinancialReportExcelService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 
 class BookingFinanceController extends Controller
@@ -206,7 +209,7 @@ class BookingFinanceController extends Controller
         $booking = Booking::findOrFail($id);
 
         if ($booking->status === 'rejected') {
-            return redirect()->route('admin.bookings.index', ['booking_id' => $booking->id])
+            return redirect()->route('admin.bookings.index', ['tab' => 'crew_wages'])
                 ->with('error', __('admin.crew_wages.cancelled_blocked'));
         }
 
@@ -245,7 +248,7 @@ class BookingFinanceController extends Controller
         } elseif ($lengthM !== null && $widthM !== null) {
             $meters = round($lengthM * $widthM, 2);
         } else {
-            return redirect()->route('admin.bookings.index', ['booking_id' => $booking->id])
+            return redirect()->route('admin.bookings.index', ['tab' => 'crew_wages'])
                 ->withErrors(['meters' => __('admin.crew_wages.meters_required')]);
         }
 
@@ -264,7 +267,7 @@ class BookingFinanceController extends Controller
             'is_paid'        => false,
         ]);
 
-        return redirect()->route('admin.bookings.index', ['booking_id' => $booking->id])
+        return redirect()->route('admin.bookings.index', ['tab' => 'crew_wages'])
             ->with('success', __('admin.crew_wages.added_success', [
                 'type'     => $typeName,
                 'meters'   => rtrim(rtrim(number_format($meters, 2, ',', '.'), '0'), ',') . ' ' . $unit,
@@ -283,7 +286,7 @@ class BookingFinanceController extends Controller
             'paid_at' => $nextPaid ? now() : null,
         ]);
 
-        return redirect()->route('admin.bookings.index', ['booking_id' => $booking->id])
+        return redirect()->route('admin.bookings.index', ['tab' => 'crew_wages'])
             ->with('success', $nextPaid
                 ? __('admin.crew_wages.marked_paid', ['type' => $wage->wage_type_name])
                 : __('admin.crew_wages.marked_unpaid', ['type' => $wage->wage_type_name])
@@ -298,7 +301,86 @@ class BookingFinanceController extends Controller
 
         $wage->delete();
 
-        return redirect()->route('admin.bookings.index', ['booking_id' => $booking->id])
+        return redirect()->route('admin.bookings.index', ['tab' => 'crew_wages'])
             ->with('success', __('admin.crew_wages.deleted_success', ['type' => $typeName]));
+    }
+
+    public function storeCashFlow(Request $request): RedirectResponse
+    {
+        if ($request->has('amount')) {
+            $rawAmount = (string) $request->input('amount');
+            $cleanAmount = preg_match('/^\d+\.\d{2}$/', $rawAmount)
+                ? (float) $rawAmount
+                : (float) preg_replace('/[^\d]/', '', $rawAmount);
+            $request->merge(['amount' => $cleanAmount]);
+        }
+
+        if ($request->input('booking_id') === '' || $request->input('booking_id') === 'null') {
+            $request->merge(['booking_id' => null]);
+        }
+
+        $validated = $request->validate([
+            'transaction_date' => ['required', 'date'],
+            'type'             => ['required', 'in:income,expense'],
+            'category'         => ['required', 'string', 'max:80'],
+            'description'      => ['required', 'string', 'max:255'],
+            'amount'           => ['required', 'numeric', 'min:1'],
+            'payment_method'   => ['nullable', 'in:transfer,cash,qris'],
+            'booking_id'       => ['nullable', 'exists:bookings,id'],
+            'reference_code'   => ['nullable', 'string', 'max:80'],
+            'notes'            => ['nullable', 'string', 'max:500'],
+        ]);
+
+        CashFlowEntry::create([
+            'transaction_date' => $validated['transaction_date'],
+            'type'             => $validated['type'],
+            'category'         => trim($validated['category']),
+            'description'      => trim($validated['description']),
+            'amount'           => round((float) $validated['amount']),
+            'payment_method'   => $validated['payment_method'] ?? 'transfer',
+            'booking_id'       => $validated['booking_id'] ?? null,
+            'reference_code'   => !empty($validated['reference_code']) ? trim($validated['reference_code']) : null,
+            'notes'            => !empty($validated['notes']) ? trim($validated['notes']) : null,
+            'created_by'       => Auth::id(),
+        ]);
+
+        $amountFmt = 'Rp ' . number_format((float) $validated['amount'], 0, ',', '.');
+
+        return redirect()->route('admin.bookings.index', ['tab' => 'cash_flow'])
+            ->with('success', __('admin.cash_flow.added_success', [
+                'desc'   => trim($validated['description']),
+                'amount' => $amountFmt,
+            ]));
+    }
+
+    public function deleteCashFlow($id): RedirectResponse
+    {
+        $entry = CashFlowEntry::findOrFail($id);
+        $desc = $entry->description;
+        $entry->delete();
+
+        return redirect()->route('admin.bookings.index', ['tab' => 'cash_flow'])
+            ->with('success', __('admin.cash_flow.deleted_success', ['desc' => $desc]));
+    }
+
+    public function exportFinancialExcel(Request $request, FinancialReportExcelService $excelService): Response
+    {
+        $validated = $request->validate([
+            'period'     => ['nullable', 'in:all,this_month,last_month,this_year,custom'],
+            'start_date' => ['nullable', 'date'],
+            'end_date'   => ['nullable', 'date'],
+        ]);
+
+        $result = $excelService->generate(
+            $validated['period'] ?? 'all',
+            $validated['start_date'] ?? null,
+            $validated['end_date'] ?? null
+        );
+
+        return response($result['content'], 200, [
+            'Content-Type'        => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition' => 'attachment; filename="' . $result['filename'] . '"',
+            'Cache-Control'       => 'max-age=0, no-cache, no-store, must-revalidate',
+        ]);
     }
 }

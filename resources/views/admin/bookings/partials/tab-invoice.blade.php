@@ -4,27 +4,20 @@
     <div x-show="$store.nav.tab === 'invoice' && pageLoading"
          class="space-y-5"
          {{ request('tab') === 'invoice' ? '' : 'x-cloak' }}>
-        <!-- 3 Financial Summary Cards Shimmer -->
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div class="bg-white rounded-[24px] p-5 shadow-card border border-[#EDF2F0] flex items-center gap-4">
-                <div class="w-12 h-12 rounded-full shimmer-mask shrink-0"></div>
-                <div class="space-y-2">
-                    <div class="h-3 w-28 rounded shimmer-mask"></div>
-                    <div class="h-6 w-32 rounded shimmer-mask"></div>
+        <!-- 2 Financial Summary Cards Shimmer -->
+        <div class="grid grid-cols-2 gap-3 sm:gap-4">
+            <div class="bg-white rounded-[20px] sm:rounded-[24px] p-4 sm:p-5 shadow-card border border-[#EDF2F0] flex items-center gap-3.5">
+                <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-full shimmer-mask shrink-0"></div>
+                <div class="space-y-2 min-w-0">
+                    <div class="h-3 w-24 rounded shimmer-mask"></div>
+                    <div class="h-5 w-28 rounded shimmer-mask"></div>
                 </div>
             </div>
-            <div class="bg-white rounded-[24px] p-5 shadow-card border border-[#EDF2F0] flex items-center gap-4">
-                <div class="w-12 h-12 rounded-full shimmer-mask shrink-0"></div>
-                <div class="space-y-2">
-                    <div class="h-3 w-28 rounded shimmer-mask"></div>
-                    <div class="h-6 w-32 rounded shimmer-mask"></div>
-                </div>
-            </div>
-            <div class="bg-white rounded-[24px] p-5 shadow-card border border-[#EDF2F0] flex items-center gap-4">
-                <div class="w-12 h-12 rounded-full shimmer-mask shrink-0"></div>
-                <div class="space-y-2">
-                    <div class="h-3 w-28 rounded shimmer-mask"></div>
-                    <div class="h-6 w-32 rounded shimmer-mask"></div>
+            <div class="bg-white rounded-[20px] sm:rounded-[24px] p-4 sm:p-5 shadow-card border border-[#EDF2F0] flex items-center gap-3.5">
+                <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-full shimmer-mask shrink-0"></div>
+                <div class="space-y-2 min-w-0">
+                    <div class="h-3 w-24 rounded shimmer-mask"></div>
+                    <div class="h-5 w-28 rounded shimmer-mask"></div>
                 </div>
             </div>
         </div>
@@ -70,59 +63,59 @@
          class="space-y-5"
          x-cloak>
 
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div class="bg-white rounded-[24px] p-5 shadow-card border border-[#EDF2F0] flex items-center gap-4">
-                <div class="w-12 h-12 rounded-full bg-[#E6F6EF] text-emerald-700 flex items-center justify-center shrink-0">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M5 13l4 4L19 7"/></svg>
+        <!-- 2 Core Invoice KPI Cards (Compact 2-Col on Mobile & Desktop) -->
+        <div class="grid grid-cols-2 gap-3 sm:gap-4">
+            <div class="bg-white rounded-[20px] sm:rounded-[24px] p-3.5 sm:p-5 shadow-card border border-[#EDF2F0] flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
+                <div class="flex items-center gap-2 sm:block shrink-0">
+                    <div class="w-8 h-8 sm:w-11 sm:h-11 rounded-full bg-[#E6F6EF] text-emerald-700 flex items-center justify-center shrink-0">
+                        <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M5 13l4 4L19 7"/></svg>
+                    </div>
+                    <span class="text-[11px] font-medium text-slate-400 truncate sm:hidden">{{ __('admin.invoice.total_collected') }}</span>
                 </div>
-                <div>
-                    <span class="text-xs font-medium text-slate-400 block">Total Collected (Paid)</span>
-                    <span class="text-xl font-extrabold text-slate-900 tracking-tight mt-0.5 block">{{ $metrics['total_collected_fmt'] }}</span>
-                </div>
-            </div>
-
-            <div class="bg-white rounded-[24px] p-5 shadow-card border border-[#EDF2F0] flex items-center gap-4">
-                <div class="w-12 h-12 rounded-full bg-[#FEF6E0] text-amber-600 flex items-center justify-center shrink-0">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                </div>
-                <div>
-                    <span class="text-xs font-medium text-slate-400 block">Outstanding Balance</span>
-                    <span class="text-xl font-extrabold text-amber-600 tracking-tight mt-0.5 block">{{ $metrics['total_outstanding_fmt'] }}</span>
+                <div class="min-w-0">
+                    <span class="hidden sm:block text-xs font-medium text-slate-400 truncate">{{ __('admin.invoice.total_collected') }}</span>
+                    <span class="text-sm sm:text-xl font-extrabold text-slate-900 font-mono tracking-tight sm:mt-0.5 block whitespace-nowrap tabular-nums"
+                          x-text="liveMetrics.total_collected_fmt || '{{ $metrics['total_collected_fmt'] }}'">{{ $metrics['total_collected_fmt'] }}</span>
                 </div>
             </div>
 
-            <div class="bg-white rounded-[24px] p-5 shadow-card border border-[#EDF2F0] flex items-center gap-4">
-                <div class="w-12 h-12 rounded-full bg-brand-50 text-brand-600 flex items-center justify-center shrink-0">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            <div class="bg-white rounded-[20px] sm:rounded-[24px] p-3.5 sm:p-5 shadow-card border border-[#EDF2F0] flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
+                <div class="flex items-center gap-2 sm:block shrink-0">
+                    <div class="w-8 h-8 sm:w-11 sm:h-11 rounded-full bg-[#FEF6E0] text-amber-600 flex items-center justify-center shrink-0">
+                        <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    </div>
+                    <span class="text-[11px] font-medium text-slate-400 truncate sm:hidden">{{ __('admin.invoice.outstanding_balance') }}</span>
                 </div>
-                <div>
-                    <span class="text-xs font-medium text-slate-400 block">Total Billed Value</span>
-                    <span class="text-xl font-extrabold text-slate-900 tracking-tight mt-0.5 block">{{ $metrics['total_billed_fmt'] }}</span>
+                <div class="min-w-0">
+                    <span class="hidden sm:block text-xs font-medium text-slate-400 truncate">{{ __('admin.invoice.outstanding_balance') }}</span>
+                    <span class="text-sm sm:text-xl font-extrabold text-amber-600 font-mono tracking-tight sm:mt-0.5 block whitespace-nowrap tabular-nums"
+                          x-text="liveMetrics.total_outstanding_fmt || '{{ $metrics['total_outstanding_fmt'] }}'">{{ $metrics['total_outstanding_fmt'] }}</span>
                 </div>
             </div>
         </div>
 
-        <div class="flex flex-wrap items-center gap-3">
+        <!-- Clean Toolbar: Search + Status Filter -->
+        <div class="flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3">
             <div class="relative flex items-center bg-white rounded-full border border-[#E7EEEC] w-full sm:w-72">
-                <svg class="w-4 h-4 text-slate-400 absolute left-4 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg class="w-4 h-4 text-slate-400 absolute left-3.5 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-5.2-5.2m2.2-4.8a7 7 0 11-14 0 7 7 0 0114 0z"/>
                 </svg>
                 <input type="text" x-model="invoiceSearch" placeholder="{{ __('admin.invoice.search_placeholder') }}"
-                       class="w-full bg-transparent pl-10 pr-4 py-2.5 text-xs text-slate-700 placeholder-slate-400 focus:outline-none">
+                       class="w-full bg-transparent pl-9 pr-4 py-2.5 text-xs text-slate-700 placeholder-slate-400 focus:outline-none">
             </div>
 
-            <div class="relative" @click.away="invoiceMenuOpen = false">
+            <div class="relative self-start sm:self-auto" @click.away="invoiceMenuOpen = false">
                 <button type="button" @click="invoiceMenuOpen = !invoiceMenuOpen"
-                        class="inline-flex items-center justify-between gap-4 bg-white hover:bg-[#FAFDFC] rounded-full border border-[#E7EEEC] px-4 py-2.5 text-xs font-medium text-slate-700 transition min-w-[148px]">
+                        class="inline-flex items-center justify-between gap-4 bg-white hover:bg-[#FAFDFC] rounded-full border border-[#E7EEEC] px-4 py-2.5 text-xs font-medium text-slate-700 transition min-w-[148px] cursor-pointer">
                     <span x-text="invoiceFilter === 'all' ? '{{ __('admin.invoice.all_status') }}' : tInvoiceStatus(invoiceFilter)"></span>
-                    <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M19 9l-7 7-7-7"/></svg>
+                    <svg class="w-3.5 h-3.5 text-slate-400 transition-transform" :class="invoiceMenuOpen ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M19 9l-7 7-7-7"/></svg>
                 </button>
                 <div x-show="invoiceMenuOpen" class="absolute left-0 mt-2 w-44 bg-white rounded-2xl shadow-xl border border-[#EAF0EE] py-1.5 z-30" x-cloak>
-                    <template x-for="st in ['all', 'Paid', 'Sent', 'Draft', 'Overdue']" :key="st">
+                    <template x-for="st in ['all', 'Paid', 'Sent', 'Draft', 'Overdue', 'Cancelled']" :key="st">
                         <button type="button" @click="invoiceFilter = st; invoiceMenuOpen = false"
                                 :class="invoiceFilter === st ? 'bg-brand-50 text-brand-700 font-semibold' : 'text-slate-600 hover:bg-[#F6F8F7]'"
-                                class="w-full text-left px-4 py-2 text-xs transition flex items-center justify-between">
-                            <span x-text="st === 'all' ? 'All Status' : st"></span>
+                                class="w-full text-left px-4 py-2 text-xs transition flex items-center justify-between cursor-pointer">
+                            <span x-text="st === 'all' ? '{{ __('admin.invoice.all_status') }}' : tInvoiceStatus(st)"></span>
                             <span x-show="invoiceFilter === st" class="text-brand-600">✓</span>
                         </button>
                     </template>
@@ -189,9 +182,12 @@
                                     </div>
                                 </td>
                                 <td class="py-4 px-5 whitespace-nowrap">
-                                    <p class="text-[13px] font-bold text-slate-900" x-text="inv.grand_total_formatted"></p>
-                                    <p class="text-[11px] mt-0.5" :class="inv.remaining_balance <= 0 ? 'text-emerald-600 font-semibold' : 'text-amber-600 font-medium'"
-                                       x-text="inv.remaining_balance <= 0 ? 'Settled (Paid in Full)' : 'Remaining: ' + inv.remaining_formatted"></p>
+                                    <p class="text-[13px] font-bold font-mono text-slate-900" x-text="inv.grand_total_formatted"></p>
+                                    <p class="text-[11px] mt-0.5"
+                                       :class="inv.invoiceStatus === 'Cancelled' ? 'text-rose-500 font-medium' : (inv.remaining_balance <= 0 ? 'text-emerald-600 font-semibold' : 'text-amber-600 font-medium')"
+                                       x-text="inv.invoiceStatus === 'Cancelled'
+                                            ? (inv.dp_forfeited ? ('DP Hangus · ' + inv.amount_paid_formatted) : tInvoiceStatus('Cancelled'))
+                                            : (inv.remaining_balance <= 0 ? 'Settled (Paid in Full)' : 'Remaining: ' + inv.remaining_formatted)"></p>
                                 </td>
                                 <td class="py-4 px-5 whitespace-nowrap text-[13px] font-medium text-slate-700" x-text="inv.date_short"></td>
                                 <td class="py-4 px-5 whitespace-nowrap">
@@ -297,27 +293,50 @@
             </div>
         </div>
 
-        <div class="md:hidden space-y-3">
+        <div class="md:hidden space-y-2.5">
             <template x-for="inv in paginatedInvoices" :key="inv.id">
-                <div @click="openDetail(inv)" class="bg-white rounded-[24px] p-4 shadow-card border border-[#EDF2F0] space-y-3 cursor-pointer">
-                    <div class="flex items-center justify-between">
-                        <span class="text-xs font-bold font-mono text-[#0284C7]" x-text="'#' + inv.code"></span>
-                        <span class="text-[11px] text-slate-400" x-text="inv.date_short"></span>
+                <div @click="openDetail(inv)" class="bg-white rounded-[20px] p-4 shadow-card border border-[#EDF2F0] space-y-2.5 cursor-pointer">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="text-xs font-bold font-mono text-[#0284C7]" x-text="'#' + inv.code"></span>
+                            <span class="text-[11px] text-slate-400 truncate" x-text="inv.date_short"></span>
+                        </div>
+                        <span :class="{
+                                'bg-[#E6F6EF] text-emerald-700': inv.invoiceStatus === 'Paid',
+                                'bg-[#FEF6E0] text-amber-600': inv.invoiceStatus === 'Sent',
+                                'bg-[#F1F5F9] text-slate-500': inv.invoiceStatus === 'Draft',
+                                'bg-[#FEECEB] text-rose-600': inv.invoiceStatus === 'Overdue' || inv.invoiceStatus === 'Cancelled'
+                              }"
+                              class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold shrink-0">
+                            <span class="w-1.5 h-1.5 rounded-full"
+                                  :class="{
+                                    'bg-emerald-500': inv.invoiceStatus === 'Paid',
+                                    'bg-amber-400': inv.invoiceStatus === 'Sent',
+                                    'bg-slate-400': inv.invoiceStatus === 'Draft',
+                                    'bg-rose-500': inv.invoiceStatus === 'Overdue' || inv.invoiceStatus === 'Cancelled'
+                                  }"></span>
+                            <span x-text="tInvoiceStatus(inv.invoiceStatus)"></span>
+                        </span>
                     </div>
-                    <div class="flex items-center gap-3">
-                        <img :src="inv.avatar" :alt="inv.name" class="w-10 h-10 rounded-xl object-cover">
+
+                    <div class="min-w-0">
+                        <p class="text-sm font-bold text-slate-900 truncate" x-text="inv.name"></p>
+                        <p class="text-xs text-slate-500 truncate mt-0.5" x-text="inv.service"></p>
+                    </div>
+
+                    <div class="pt-2.5 border-t border-[#EFF4F2] flex items-center justify-between gap-2">
                         <div class="min-w-0">
-                            <p class="text-sm font-bold text-slate-900 truncate" x-text="inv.name"></p>
-                            <p class="text-xs text-slate-500 truncate" x-text="inv.service"></p>
+                            <p class="text-xs font-extrabold font-mono text-slate-900 tabular-nums" x-text="inv.grand_total_formatted"></p>
+                            <p class="text-[10px] mt-0.5"
+                               :class="inv.invoiceStatus === 'Cancelled' ? 'text-rose-500 font-medium' : (inv.remaining_balance <= 0 ? 'text-emerald-600 font-semibold' : 'text-amber-600 font-medium')"
+                               x-text="inv.invoiceStatus === 'Cancelled'
+                                    ? (inv.dp_forfeited ? ('DP Hangus · ' + inv.amount_paid_formatted) : tInvoiceStatus('Cancelled'))
+                                    : (inv.remaining_balance <= 0 ? 'Paid 100%' : 'Due: ' + inv.remaining_formatted)"></p>
                         </div>
-                    </div>
-                    <div class="pt-2.5 border-t border-[#F1F5F4] flex items-center justify-between">
-                        <div>
-                            <p class="text-xs font-bold text-slate-900" x-text="inv.grand_total_formatted"></p>
-                            <p class="text-[10px]" :class="inv.remaining_balance <= 0 ? 'text-emerald-600 font-semibold' : 'text-amber-600'"
-                               x-text="inv.remaining_balance <= 0 ? 'Paid 100%' : 'Due: ' + inv.remaining_formatted"></p>
-                        </div>
-                        <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#F4F7F6] text-slate-700" x-text="inv.invoiceStatus"></span>
+                        <a :href="inv.receipt_url" target="_blank" @click.stop
+                           class="px-3 py-1.5 rounded-full border border-[#E5ECE9] bg-[#F8FAFA] hover:bg-[#EEF4F2] text-[11px] font-semibold text-slate-700 transition shrink-0">
+                            PDF
+                        </a>
                     </div>
                 </div>
             </template>

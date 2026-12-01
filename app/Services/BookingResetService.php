@@ -41,6 +41,7 @@ class BookingResetService
         $deletedBookings = DB::table('bookings')->count();
         $deletedAddons = DB::table('booking_addons')->count();
         $hasCrewWagesTable = Schema::hasTable('booking_crew_wages');
+        $hasCashFlowTable = Schema::hasTable('cash_flow_entries');
 
         $proofPaths = $deleteProofFiles
             ? DB::table('bookings')
@@ -54,6 +55,10 @@ class BookingResetService
 
         Schema::disableForeignKeyConstraints();
         try {
+            if ($hasCashFlowTable) {
+                DB::table('cash_flow_entries')->whereNotNull('booking_id')->update(['booking_id' => null]);
+            }
+
             if ($driver === 'pgsql') {
                 $tables = $hasCrewWagesTable ? 'booking_crew_wages, booking_addons, bookings' : 'booking_addons, bookings';
                 DB::statement("TRUNCATE TABLE {$tables} RESTART IDENTITY CASCADE");

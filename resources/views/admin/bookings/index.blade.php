@@ -21,6 +21,14 @@
         'clientsList' => $clientsPayload,
         'packagesList' => $isOwner ? $packagesPayload : [],
         'addonsList' => $addonsPayload,
+        'crewWagesList' => $isOwner ? ($crewWagesPayload ?? []) : [],
+        'cashFlowTransactions' => $isOwner ? ($cashFlowPayload['transactions'] ?? []) : [],
+        'cashFlowExcelBaseUrl' => $isOwner ? route('admin.finance.export_excel') : '',
+        'cashFlowExpenseCategories' => \App\Models\CashFlowEntry::EXPENSE_CATEGORIES,
+        'cashFlowIncomeCategories' => \App\Models\CashFlowEntry::INCOME_CATEGORIES,
+        'metrics' => $metrics,
+        'liveSyncUrl' => route('admin.bookings.live_sync'),
+        'initialSyncSignature' => $syncSignature ?? '',
         'todayIso' => now()->format('Y-m-d'),
         'currentRealYear' => now()->year,
         'currentRealMonth' => now()->month,
@@ -49,7 +57,9 @@
     @if($isOwner)
         @include('admin.bookings.partials.tab-clients')
         @include('admin.bookings.partials.tab-services')
+        @include('admin.bookings.partials.tab-cash-flow')
         @include('admin.bookings.partials.tab-invoice')
+        @include('admin.bookings.partials.tab-crew-wages')
         @include('admin.bookings.partials.tab-settings')
     @endif
     @include('admin.bookings.partials.view-client-profile')
@@ -58,6 +68,8 @@
     @if($isOwner)
         @include('admin.bookings.partials.modal-manual-booking')
         @include('admin.bookings.partials.modal-edit-booking')
+        @include('admin.bookings.partials.modal-crew-wage')
+        @include('admin.bookings.partials.modal-cash-flow')
     @endif
 
 </div>

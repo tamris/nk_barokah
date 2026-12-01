@@ -11,6 +11,342 @@ document.addEventListener('alpine:init', () => {
         clientsList: config.clientsList || [],
         packagesList: config.packagesList || [],
         addonsList: config.addonsList || [],
+        crewWagesList: config.crewWagesList || [],
+        liveMetrics: config.metrics || {},
+        liveSyncUrl: config.liveSyncUrl || '',
+        syncSignature: config.initialSyncSignature || '',
+        _syncInFlight: false,
+        _lastSyncCheckAt: 0,
+        _syncTimer: null,
+        wageSearch: '',
+        wageFilter: 'all',
+        wageFilterOpen: false,
+        crewWageModal: {
+            open: false,
+            bookingDropdownOpen: false,
+            bookingSearch: '',
+            booking_id: '',
+            booking_code: '',
+            booking_label: '',
+            wage_type_name: '',
+            unit: 'm²',
+            length_m: '',
+            width_m: '',
+            meters: '',
+            rate_per_meter: 0,
+            display_rate: '',
+            notes: ''
+        },
+        openCrewWageModal(booking = null) {
+            this.crewWageModal = {
+                open: true,
+                bookingDropdownOpen: false,
+                bookingSearch: '',
+                booking_id: booking ? booking.id : '',
+                booking_code: booking ? booking.code : '',
+                booking_label: booking ? booking.name : '',
+                wage_type_name: '',
+                unit: 'm²',
+                length_m: '',
+                width_m: '',
+                meters: '',
+                rate_per_meter: 0,
+                display_rate: '',
+                notes: ''
+            };
+        },
+        closeCrewWageModal() {
+            this.crewWageModal.open = false;
+            this.crewWageModal.bookingDropdownOpen = false;
+        },
+        selectWageBooking(b) {
+            this.crewWageModal.booking_id = b.id;
+            this.crewWageModal.booking_code = b.code;
+            this.crewWageModal.booking_label = b.name;
+            this.crewWageModal.bookingDropdownOpen = false;
+            this.crewWageModal.bookingSearch = '';
+        },
+        recalcWageModalArea() {
+            const p = parseFloat(String(this.crewWageModal.length_m).replace(',', '.'));
+            const l = parseFloat(String(this.crewWageModal.width_m).replace(',', '.'));
+            if (!isNaN(p) && p > 0 && !isNaN(l) && l > 0) {
+                this.crewWageModal.meters = String(Math.round(p * l * 100) / 100);
+            }
+        },
+        formatCrewWageRateInput(e) {
+            const clean = e.target.value.replace(/\D/g, '');
+            if (!clean) {
+                this.crewWageModal.rate_per_meter = 0;
+                this.crewWageModal.display_rate = '';
+                e.target.value = '';
+                return;
+            }
+            const num = parseInt(clean, 10) || 0;
+            this.crewWageModal.rate_per_meter = num;
+            this.crewWageModal.display_rate = new Intl.NumberFormat('id-ID').format(num);
+            e.target.value = this.crewWageModal.display_rate;
+        },
+        get crewWagePreviewMeters() {
+            const m = parseFloat(String(this.crewWageModal.meters).replace(',', '.'));
+            return (!isNaN(m) && m > 0) ? m : 0;
+        },
+        get crewWagePreviewSubtotal() {
+            return Math.round(this.crewWagePreviewMeters * (this.crewWageModal.rate_per_meter || 0));
+        },
+        get filteredEligibleWageBookings() {
+            const eligible = (this.allBookings || []).filter(b => b.raw_status !== 'rejected');
+            const q = (this.crewWageModal.bookingSearch || '').trim().toLowerCase();
+            if (!q) return eligible;
+            return eligible.filter(b =>
+                (b.name || '').toLowerCase().includes(q)
+                || (b.code || '').toLowerCase().includes(q)
+                || (b.service || '').toLowerCase().includes(q)
+            );
+        },
+        get filteredCrewWages() {
+            const q = (this.wageSearch || '').trim().toLowerCase();
+            return (this.crewWagesList || []).filter(w => {
+                if (this.wageFilter === 'paid' && !w.is_paid) return false;
+                if (this.wageFilter === 'unpaid' && w.is_paid) return false;
+                if (!q) return true;
+                return (w.client_name || '').toLowerCase().includes(q)
+                    || (w.invoice_code || '').toLowerCase().includes(q)
+                    || (w.wage_type_name || '').toLowerCase().includes(q)
+                    || (w.notes || '').toLowerCase().includes(q);
+            });
+        },
+        openBookingById(bookingId) {
+            const target = (this.allBookings || []).find(b => String(b.id) === String(bookingId));
+            if (target) {
+                this.openDetail(target);
+            }
+        },
+
+        // Cash Flow & Financial Report State
+        cashFlowTransactions: config.cashFlowTransactions || [],
+        cashFlowExcelBaseUrl: config.cashFlowExcelBaseUrl || '/admin/finance/export-excel',
+        cashFlowExpenseCategories: config.cashFlowExpenseCategories || [],
+        cashFlowIncomeCategories: config.cashFlowIncomeCategories || [],
+        cfPeriod: 'all',
+        cfPeriodOpen: false,
+        cfStartDate: '',
+        cfEndDate: '',
+        cfSearch: '',
+        cfType: 'all',
+        cfTypeOpen: false,
+        cfSource: 'all',
+        cfSourceOpen: false,
+        cashFlowModal: {
+            open: false,
+            type: 'expense',
+            transaction_date: config.todayIso || '',
+            category: '',
+            categoryDropdownOpen: false,
+            isCustomCategory: false,
+            description: '',
+            amount: 0,
+            display_amount: '',
+            payment_method: 'transfer',
+            booking_id: '',
+            booking_code: '',
+            booking_label: '',
+            bookingDropdownOpen: false,
+            bookingSearch: '',
+            notes: ''
+        },
+        openCashFlowModal(defaultType = 'expense') {
+            this.cashFlowModal = {
+                open: true,
+                type: defaultType === 'income' ? 'income' : 'expense',
+                transaction_date: this.todayIso || '',
+                category: '',
+                categoryDropdownOpen: false,
+                isCustomCategory: false,
+                description: '',
+                amount: 0,
+                display_amount: '',
+                payment_method: 'transfer',
+                booking_id: '',
+                booking_code: '',
+                booking_label: '',
+                bookingDropdownOpen: false,
+                bookingSearch: '',
+                notes: ''
+            };
+        },
+        closeCashFlowModal() {
+            this.cashFlowModal.open = false;
+            this.cashFlowModal.categoryDropdownOpen = false;
+            this.cashFlowModal.bookingDropdownOpen = false;
+        },
+        setCashFlowModalType(nextType) {
+            this.cashFlowModal.type = nextType === 'income' ? 'income' : 'expense';
+            this.cashFlowModal.category = '';
+            this.cashFlowModal.isCustomCategory = false;
+            this.cashFlowModal.categoryDropdownOpen = false;
+        },
+        selectCashFlowCategory(cat) {
+            this.cashFlowModal.category = cat;
+            this.cashFlowModal.isCustomCategory = false;
+            this.cashFlowModal.categoryDropdownOpen = false;
+        },
+        selectCustomCashFlowCategory() {
+            this.cashFlowModal.category = '';
+            this.cashFlowModal.isCustomCategory = true;
+            this.cashFlowModal.categoryDropdownOpen = false;
+        },
+        formatCashFlowAmountInput(e) {
+            const clean = e.target.value.replace(/\D/g, '');
+            if (!clean) {
+                this.cashFlowModal.amount = 0;
+                this.cashFlowModal.display_amount = '';
+                e.target.value = '';
+                return;
+            }
+            const num = parseInt(clean, 10) || 0;
+            this.cashFlowModal.amount = num;
+            this.cashFlowModal.display_amount = new Intl.NumberFormat('id-ID').format(num);
+            e.target.value = this.cashFlowModal.display_amount;
+        },
+        selectCashFlowBooking(b) {
+            this.cashFlowModal.booking_id = String(b.id);
+            this.cashFlowModal.booking_code = b.code;
+            this.cashFlowModal.booking_label = b.name;
+            this.cashFlowModal.bookingDropdownOpen = false;
+            this.cashFlowModal.bookingSearch = '';
+        },
+        get cashFlowCategoryPresets() {
+            return this.cashFlowModal.type === 'income'
+                ? this.cashFlowIncomeCategories
+                : this.cashFlowExpenseCategories;
+        },
+        get filteredCashFlowBookings() {
+            const list = (this.allBookings || []).filter(b => b.raw_status !== 'rejected');
+            const q = (this.cashFlowModal.bookingSearch || '').trim().toLowerCase();
+            if (!q) return list.slice(0, 20);
+            return list.filter(b =>
+                (b.name || '').toLowerCase().includes(q)
+                || (b.code || '').toLowerCase().includes(q)
+            ).slice(0, 20);
+        },
+        formatRupiah(value) {
+            const num = Math.round(Number(value) || 0);
+            const prefix = num < 0 ? '-Rp ' : 'Rp ';
+            return prefix + new Intl.NumberFormat('id-ID').format(Math.abs(num));
+        },
+        get cashFlowPeriodBounds() {
+            const now = new Date();
+            const pad = (n) => String(n).padStart(2, '0');
+            const y = now.getFullYear();
+            const m = now.getMonth() + 1;
+            const lastDayOf = (yr, mo) => new Date(yr, mo, 0).getDate();
+
+            if (this.cfPeriod === 'this_month') {
+                return { start: `${y}-${pad(m)}-01`, end: `${y}-${pad(m)}-${pad(lastDayOf(y, m))}` };
+            }
+            if (this.cfPeriod === 'last_month') {
+                const prevY = m === 1 ? y - 1 : y;
+                const prevM = m === 1 ? 12 : m - 1;
+                return { start: `${prevY}-${pad(prevM)}-01`, end: `${prevY}-${pad(prevM)}-${pad(lastDayOf(prevY, prevM))}` };
+            }
+            if (this.cfPeriod === 'this_year') {
+                return { start: `${y}-01-01`, end: `${y}-12-31` };
+            }
+            if (this.cfPeriod === 'custom') {
+                let s = this.cfStartDate || null;
+                let e = this.cfEndDate || null;
+                if (s && e && s > e) {
+                    const tmp = s; s = e; e = tmp;
+                }
+                return { start: s, end: e };
+            }
+            return { start: null, end: null };
+        },
+        get periodCashFlowTransactions() {
+            const { start, end } = this.cashFlowPeriodBounds;
+            let running = 0;
+            return (this.cashFlowTransactions || [])
+                .filter(tx => {
+                    if (start && tx.date < start) return false;
+                    if (end && tx.date > end) return false;
+                    return true;
+                })
+                .map(tx => {
+                    const cin = Number(tx.cash_in) || 0;
+                    const cout = Number(tx.cash_out) || 0;
+                    running += (cin - cout);
+                    return { ...tx, running_balance: running };
+                });
+        },
+        get cashFlowStats() {
+            const list = this.periodCashFlowTransactions;
+            let totalIn = 0;
+            let totalOut = 0;
+            let inCount = 0;
+            let outCount = 0;
+            const catInMap = {};
+            const catOutMap = {};
+
+            list.forEach(tx => {
+                const cin = Number(tx.cash_in) || 0;
+                const cout = Number(tx.cash_out) || 0;
+                if (cin > 0) {
+                    totalIn += cin;
+                    inCount++;
+                    catInMap[tx.category] = (catInMap[tx.category] || 0) + cin;
+                }
+                if (cout > 0) {
+                    totalOut += cout;
+                    outCount++;
+                    catOutMap[tx.category] = (catOutMap[tx.category] || 0) + cout;
+                }
+            });
+
+            const toCatList = (map, sum) => Object.entries(map)
+                .map(([name, total]) => ({
+                    name,
+                    total,
+                    percent: sum > 0 ? Math.round((total / sum) * 1000) / 10 : 0
+                }))
+                .sort((a, b) => b.total - a.total);
+
+            const net = totalIn - totalOut;
+            const margin = totalIn > 0 ? Math.round((net / totalIn) * 1000) / 10 : 0;
+
+            return {
+                totalIn,
+                totalOut,
+                inCount,
+                outCount,
+                net,
+                margin,
+                categoriesIn: toCatList(catInMap, totalIn),
+                categoriesOut: toCatList(catOutMap, totalOut)
+            };
+        },
+        get filteredCashFlowUi() {
+            const q = (this.cfSearch || '').trim().toLowerCase();
+            return [...this.periodCashFlowTransactions]
+                .reverse()
+                .filter(tx => {
+                    if (this.cfType !== 'all' && tx.type !== this.cfType) return false;
+                    if (this.cfSource !== 'all' && tx.source !== this.cfSource) return false;
+                    if (!q) return true;
+                    return (tx.description || '').toLowerCase().includes(q)
+                        || (tx.category || '').toLowerCase().includes(q)
+                        || (tx.reference || '').toLowerCase().includes(q)
+                        || (tx.notes || '').toLowerCase().includes(q);
+                });
+        },
+        get cashFlowExcelUrl() {
+            const params = new URLSearchParams();
+            params.set('period', this.cfPeriod || 'all');
+            if (this.cfPeriod === 'custom') {
+                if (this.cfStartDate) params.set('start_date', this.cfStartDate);
+                if (this.cfEndDate) params.set('end_date', this.cfEndDate);
+            }
+            return `${this.cashFlowExcelBaseUrl}?${params.toString()}`;
+        },
 
         tStatus(key) {
             return (this.i18n.status && this.i18n.status[key]) || key;
@@ -634,6 +970,109 @@ document.addEventListener('alpine:init', () => {
                         this.openDetail(found);
                     });
                 }
+            }
+
+            this.startLiveSync();
+        },
+
+        startLiveSync() {
+            if (!this.liveSyncUrl) return;
+
+            const POLL_INTERVAL_MS = 15000;
+            this._lastSyncCheckAt = Date.now();
+
+            this._syncTimer = setInterval(() => {
+                if (document.visibilityState === 'visible' && navigator.onLine !== false) {
+                    this.pollLiveSync();
+                }
+            }, POLL_INTERVAL_MS);
+
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'visible' && navigator.onLine !== false) {
+                    if (Date.now() - this._lastSyncCheckAt >= 3000) {
+                        this.pollLiveSync();
+                    }
+                }
+            });
+
+            window.addEventListener('online', () => {
+                this.pollLiveSync();
+            });
+        },
+
+        async pollLiveSync() {
+            if (this._syncInFlight || !this.liveSyncUrl) return;
+            this._syncInFlight = true;
+            this._lastSyncCheckAt = Date.now();
+
+            try {
+                const sep = this.liveSyncUrl.includes('?') ? '&' : '?';
+                const url = `${this.liveSyncUrl}${sep}sig=${encodeURIComponent(this.syncSignature || '')}`;
+                const res = await fetch(url, {
+                    method: 'GET',
+                    credentials: 'same-origin',
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                });
+
+                if (res.status === 401 || res.status === 419) {
+                    if (this._syncTimer) {
+                        clearInterval(this._syncTimer);
+                        this._syncTimer = null;
+                    }
+                    return;
+                }
+
+                if (!res.ok) return;
+                const data = await res.json();
+                if (!data || !data.changed) return;
+
+                if (data.signature) {
+                    this.syncSignature = data.signature;
+                }
+
+                const incomingBookings = Array.isArray(data.allBookings) ? data.allBookings : this.allBookings;
+
+                this.allBookings = incomingBookings;
+                if (Array.isArray(data.clientsList)) {
+                    this.clientsList = data.clientsList;
+                }
+                if (Array.isArray(data.crewWagesList)) {
+                    this.crewWagesList = data.crewWagesList;
+                }
+                if (Array.isArray(data.cashFlowTransactions)) {
+                    this.cashFlowTransactions = data.cashFlowTransactions;
+                }
+                if (data.metrics && typeof data.metrics === 'object') {
+                    this.liveMetrics = data.metrics;
+                }
+
+                // Silently keep currently viewed booking detail up to date
+                if (this.activeDetail && this.activeDetail.id) {
+                    const refreshedDetail = incomingBookings.find(b => String(b.id) === String(this.activeDetail.id));
+                    if (refreshedDetail) {
+                        this.activeDetail = refreshedDetail;
+                    }
+                }
+
+                // Update reactive notification bell store
+                if (data.notifications && window.Alpine && Alpine.store('notifs')) {
+                    Alpine.store('notifs').update(data.notifications);
+                }
+
+                // Keep Spotlight Search (Ctrl+K) in sync
+                window.dispatchEvent(new CustomEvent('admin-live-synced', {
+                    detail: {
+                        allBookings: this.allBookings,
+                        clientsList: this.clientsList
+                    }
+                }));
+            } catch (err) {
+                // Silent fail on transient network blips; next interval will retry
+            } finally {
+                this._syncInFlight = false;
             }
         },
         activeDetail: null,

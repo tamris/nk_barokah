@@ -78,7 +78,7 @@
 
         document.addEventListener('alpine:init', () => {
             const validMainTabs = @js((Auth::user()?->isOwner() ?? false)
-                ? ['dashboard', 'bookings', 'calendar', 'clients', 'services', 'invoice', 'settings']
+                ? ['dashboard', 'bookings', 'calendar', 'clients', 'services', 'cash_flow', 'invoice', 'crew_wages', 'settings']
                 : ['dashboard', 'bookings', 'calendar']);
             const urlParams = new URLSearchParams(window.location.search);
             const savedTab = sessionStorage.getItem('admin_active_tab');
@@ -173,11 +173,45 @@
                 }
             });
 
+            @php
+                $initialNotifsData = $adminNotifications ?? (new \App\Services\AdminNotificationService())->getNotifications();
+                $layoutIsOwner = Auth::user()?->isOwner() ?? false;
+            @endphp
+            Alpine.store('notifs', {
+                urgent_count: {{ (int) ($initialNotifsData['urgent_count'] ?? 0) }},
+                field_count: {{ (int) ($initialNotifsData['field_count'] ?? 0) }},
+                total_count: {{ (int) ($initialNotifsData['total_count'] ?? 0) }},
+                action_required: @js($layoutIsOwner ? collect($initialNotifsData['action_required'] ?? [])->values()->all() : []),
+                field_operations: @js(collect($initialNotifsData['field_operations'] ?? [])->values()->all()),
+                update(payload) {
+                    if (!payload) return;
+                    this.urgent_count = Number(payload.urgent_count || 0);
+                    this.field_count = Number(payload.field_count || 0);
+                    this.total_count = Number(payload.total_count || 0);
+                    if (Array.isArray(payload.action_required)) {
+                        this.action_required = payload.action_required;
+                    }
+                    if (Array.isArray(payload.field_operations)) {
+                        this.field_operations = payload.field_operations;
+                    }
+                }
+            });
+
             Alpine.data('globalSpotlight', () => ({
                 open: false,
                 query: '',
                 allBookings: @js($bookingsPayload ?? []),
                 clientsList: @js($clientsPayload ?? []),
+                init() {
+                    window.addEventListener('admin-live-synced', (e) => {
+                        if (e.detail && Array.isArray(e.detail.allBookings)) {
+                            this.allBookings = e.detail.allBookings;
+                        }
+                        if (e.detail && Array.isArray(e.detail.clientsList)) {
+                            this.clientsList = e.detail.clientsList;
+                        }
+                    });
+                },
 
                 get filteredBookings() {
                     const q = this.query.trim().toLowerCase();
@@ -292,7 +326,7 @@
         $ownerName = Auth::user()->name ?? 'Owner NK Barokah';
         $ownerEmail = Auth::user()->email ?? 'owner@nkbarokah.com';
         $roleLabel = Auth::user()?->roleLabel() ?? 'NK Barokah Owner';
-        $notifs = $adminNotifications ?? (new \App\Services\AdminNotificationService())->getNotifications();
+        $notifs = $initialNotifsData ?? $adminNotifications ?? (new \App\Services\AdminNotificationService())->getNotifications();
     @endphp
 
     <!-- ============================================================== -->
@@ -323,13 +357,13 @@
                             ['key' => 'calendar',  'label' => __('admin.nav.calendar')],
                             ['key' => 'clients',   'label' => __('admin.nav.clients')],
                             ['key' => 'services',  'label' => __('admin.nav.services')],
-                            ['key' => 'invoice',   'label' => __('admin.nav.invoice')],
                         ]
                         : [
                             ['key' => 'dashboard', 'label' => __('admin.nav.dashboard')],
                             ['key' => 'bookings',  'label' => __('admin.nav.bookings')],
                             ['key' => 'calendar',  'label' => __('admin.nav.calendar')],
                         ];
+                    $unpaidWagesBadge = (int) ($metrics['unpaid_wages_count'] ?? 0);
                 @endphp
 
                 @foreach($navItems as $nav)
@@ -349,6 +383,98 @@
                         </a>
                     @endif
                 @endforeach
+
+                @if($isOwner)
+                <!-- Finance Dropdown (Cash Flow, Invoices & Crew Wages) -->
+                <div class="relative" x-data="{ financeOpen: false }" @click.away="financeOpen = false" @keydown.escape.window="financeOpen = false">
+                    <button type="button"
+                            @click="financeOpen = !financeOpen"
+                            :class="($store.nav.tab === 'cash_flow' || $store.nav.tab === 'invoice' || $store.nav.tab === 'crew_wages')
+                                ? 'bg-brand-600 text-white shadow-pill font-semibold'
+                                : 'text-slate-600 hover:text-slate-900 hover:bg-white/60 font-medium'"
+                            class="inline-flex items-center gap-1.5 px-5 py-2 rounded-full text-[13px] transition-all duration-200 cursor-pointer">
+                        <span>{{ __('admin.nav.finance') }}</span>
+                        @if($unpaidWagesBadge > 0)
+                            <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+                        @endif
+                        <svg class="w-3.5 h-3.5 transition-transform duration-200" :class="financeOpen ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M19 9l-7 7-7-7"/>
+                        </svg>
+                    </button>
+
+                    <div x-show="financeOpen"
+                         x-cloak
+                         x-transition:enter="transition ease-out duration-150"
+                         x-transition:enter-start="opacity-0 translate-y-1 scale-95"
+                         x-transition:enter-end="opacity-100 translate-y-0 scale-100"
+                         x-transition:leave="transition ease-in duration-100"
+                         x-transition:leave-start="opacity-100 translate-y-0 scale-100"
+                         x-transition:leave-end="opacity-0 translate-y-1 scale-95"
+                         class="absolute right-0 mt-2.5 w-64 bg-white rounded-2xl shadow-xl border border-[#EAF0EE] p-1.5 z-50 space-y-1">
+                        @if($isDashboardPage)
+                            <button type="button"
+                                    @click="$store.nav.setTab('cash_flow'); financeOpen = false"
+                                    :class="$store.nav.tab === 'cash_flow' ? 'bg-brand-50 text-brand-700' : 'text-slate-700 hover:bg-[#F6F8F7]'"
+                                    class="w-full text-left px-3 py-2.5 rounded-xl transition flex items-center gap-3 cursor-pointer">
+                                <span class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
+                                      :class="$store.nav.tab === 'cash_flow' ? 'bg-brand-600 text-white' : 'bg-[#EEF4F2] text-brand-700'">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"/></svg>
+                                </span>
+                                <div class="min-w-0">
+                                    <p class="text-xs font-bold leading-tight">{{ __('admin.nav.cash_flow') }}</p>
+                                    <p class="text-[10px] text-slate-400 mt-0.5 truncate">{{ __('admin.nav.finance_cashflow_desc') }}</p>
+                                </div>
+                            </button>
+
+                            <button type="button"
+                                    @click="$store.nav.setTab('invoice'); financeOpen = false"
+                                    :class="$store.nav.tab === 'invoice' ? 'bg-brand-50 text-brand-700' : 'text-slate-700 hover:bg-[#F6F8F7]'"
+                                    class="w-full text-left px-3 py-2.5 rounded-xl transition flex items-center gap-3 cursor-pointer">
+                                <span class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
+                                      :class="$store.nav.tab === 'invoice' ? 'bg-brand-600 text-white' : 'bg-[#EEF4F2] text-brand-700'">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                                </span>
+                                <div class="min-w-0">
+                                    <p class="text-xs font-bold leading-tight">{{ __('admin.nav.invoice') }}</p>
+                                    <p class="text-[10px] text-slate-400 mt-0.5 truncate">{{ __('admin.nav.finance_invoices_desc') }}</p>
+                                </div>
+                            </button>
+
+                            <button type="button"
+                                    @click="$store.nav.setTab('crew_wages'); financeOpen = false"
+                                    :class="$store.nav.tab === 'crew_wages' ? 'bg-brand-50 text-brand-700' : 'text-slate-700 hover:bg-[#F6F8F7]'"
+                                    class="w-full text-left px-3 py-2.5 rounded-xl transition flex items-center justify-between gap-2 cursor-pointer">
+                                <div class="flex items-center gap-3 min-w-0">
+                                    <span class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
+                                          :class="$store.nav.tab === 'crew_wages' ? 'bg-brand-600 text-white' : 'bg-[#EEF4F2] text-brand-700'">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                                    </span>
+                                    <div class="min-w-0">
+                                        <p class="text-xs font-bold leading-tight">{{ __('admin.nav.crew_wages') }}</p>
+                                        <p class="text-[10px] text-slate-400 mt-0.5 truncate">{{ __('admin.nav.finance_wages_desc') }}</p>
+                                    </div>
+                                </div>
+                                @if($unpaidWagesBadge > 0)
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 shrink-0">{{ $unpaidWagesBadge }}</span>
+                                @endif
+                            </button>
+
+                            <div class="my-1 border-t border-[#EFF4F2]"></div>
+
+                            <a href="{{ route('admin.finance.export_excel') }}"
+                               @click="financeOpen = false"
+                               class="w-full text-left px-3 py-2 rounded-xl transition flex items-center gap-2.5 text-emerald-700 hover:bg-[#E6F6EF] cursor-pointer">
+                                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                                <span class="text-xs font-bold truncate">{{ __('admin.cash_flow.export_excel_short') }}</span>
+                            </a>
+                        @else
+                            <a href="{{ route('admin.bookings.index', ['tab' => 'cash_flow']) }}" class="block px-3 py-2.5 rounded-xl text-xs font-bold text-slate-700 hover:bg-[#F6F8F7]">{{ __('admin.nav.cash_flow') }}</a>
+                            <a href="{{ route('admin.bookings.index', ['tab' => 'invoice']) }}" class="block px-3 py-2.5 rounded-xl text-xs font-bold text-slate-700 hover:bg-[#F6F8F7]">{{ __('admin.nav.invoice') }}</a>
+                            <a href="{{ route('admin.bookings.index', ['tab' => 'crew_wages']) }}" class="block px-3 py-2.5 rounded-xl text-xs font-bold text-slate-700 hover:bg-[#F6F8F7]">{{ __('admin.nav.crew_wages') }}</a>
+                        @endif
+                    </div>
+                </div>
+                @endif
             </nav>
 
             <!-- Kanan: Pencarian Pill + Pengaturan + Notifikasi + Avatar -->
@@ -413,8 +539,17 @@
              x-transition:enter-end="opacity-100 translate-y-0"
              class="xl:hidden mt-3 bg-white rounded-3xl p-3 shadow-card border border-[#EAF0EE]"
              x-cloak>
-            <div class="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
-                @foreach($navItems as $nav)
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                @php
+                    $mobileNavItems = $isOwner
+                        ? array_merge($navItems, [
+                            ['key' => 'cash_flow',  'label' => __('admin.nav.cash_flow')],
+                            ['key' => 'invoice',    'label' => __('admin.nav.invoice')],
+                            ['key' => 'crew_wages', 'label' => __('admin.nav.crew_wages')],
+                        ])
+                        : $navItems;
+                @endphp
+                @foreach($mobileNavItems as $nav)
                     @if($isDashboardPage)
                         <button type="button"
                                 @click="$store.nav.setTab('{{ $nav['key'] }}'); mobileMenuOpen = false"
@@ -425,7 +560,7 @@
                             {{ $nav['label'] }}
                         </button>
                     @else
-                        <a href="{{ $nav['key'] === 'services' ? route('admin.masters.index') : route('admin.bookings.index') }}"
+                        <a href="{{ $nav['key'] === 'services' ? route('admin.masters.index') : route('admin.bookings.index', ['tab' => $nav['key']]) }}"
                            class="py-2 px-3 rounded-2xl text-xs transition text-center bg-[#F6F8F7] text-slate-700 font-medium">
                             {{ $nav['label'] }}
                         </a>

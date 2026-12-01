@@ -40,6 +40,7 @@ Route::prefix('admin')->name('admin.')->middleware('admin.locale')->group(functi
 
         // Shared Operational Views & Field Actions (Owner + Field Staff)
         Route::get('/bookings', [BookingManagementController::class, 'index'])->name('bookings.index');
+        Route::get('/bookings/live-sync', [BookingManagementController::class, 'liveSync'])->name('bookings.live_sync');
         Route::get('/bookings/{id}', [BookingManagementController::class, 'show'])->name('bookings.show');
         Route::post('/bookings/{id}/addons', [BookingFinanceController::class, 'storeAddon'])->name('bookings.addons.store');
         Route::post('/bookings/{id}/survey-status', [BookingOperationsController::class, 'updateSurveyStatus'])->name('bookings.survey_status');
@@ -63,6 +64,11 @@ Route::prefix('admin')->name('admin.')->middleware('admin.locale')->group(functi
             Route::post('/bookings/{id}/crew-wages', [BookingFinanceController::class, 'storeCrewWage'])->name('bookings.crew_wages.store');
             Route::patch('/bookings/{id}/crew-wages/{wage_id}/toggle-paid', [BookingFinanceController::class, 'toggleCrewWagePaid'])->name('bookings.crew_wages.toggle_paid');
             Route::delete('/bookings/{id}/crew-wages/{wage_id}', [BookingFinanceController::class, 'deleteCrewWage'])->name('bookings.crew_wages.delete');
+
+            // Cash Flow Ledger & Professional Financial Excel Export
+            Route::post('/cash-flow', [BookingFinanceController::class, 'storeCashFlow'])->name('cash_flow.store');
+            Route::delete('/cash-flow/{id}', [BookingFinanceController::class, 'deleteCashFlow'])->name('cash_flow.delete');
+            Route::get('/finance/export-excel', [BookingFinanceController::class, 'exportFinancialExcel'])->name('finance.export_excel');
 
             // Master Packages & Addons
             Route::get('/masters', [MasterDataController::class, 'index'])->name('masters.index');

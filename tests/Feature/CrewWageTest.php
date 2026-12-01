@@ -51,7 +51,7 @@ class CrewWageTest extends TestCase
             'width_m'        => '8',
             'rate_per_meter' => '15.000',
             'notes'          => 'Tenda tamu utama',
-        ])->assertRedirect(route('admin.bookings.index', ['booking_id' => $booking->id]))
+        ])->assertRedirect(route('admin.bookings.index', ['tab' => 'crew_wages']))
           ->assertSessionHas('success');
 
         // 2. Add VVIP wage with direct meter input (36 m² @ Rp 22.000 = Rp 792.000)
@@ -60,7 +60,8 @@ class CrewWageTest extends TestCase
             'unit'           => 'm²',
             'meters'         => '36',
             'rate_per_meter' => '22.000',
-        ])->assertRedirect()->assertSessionHas('success');
+        ])->assertRedirect(route('admin.bookings.index', ['tab' => 'crew_wages']))
+          ->assertSessionHas('success');
 
         // Client financials must remain 100% untouched!
         $booking->refresh();
@@ -73,28 +74,45 @@ class CrewWageTest extends TestCase
         $this->assertEquals(720000.0, (float) $wages[0]->subtotal);
         $this->assertEquals(792000.0, (float) $wages[1]->subtotal);
 
-        // Verify Owner dashboard payload totals & net after wages
+        // Verify Owner global metrics & crewWagesPayload (revenue stays gross 2.000.000, net_revenue reflects paid wages)
         $ownerData = app(AdminDashboardService::class)->getDashboardData(true);
-        $bPayload = collect($ownerData['bookingsPayload'])->firstWhere('id', $booking->id);
-        $this->assertEquals(1512000.0, $bPayload['crew_wages_total']);
-        $this->assertEquals(1512000.0, $bPayload['crew_wages_unpaid_total']);
-        $this->assertEquals(5488000.0, $bPayload['net_after_wages']);
+        $this->assertCount(2, $ownerData['crewWagesPayload']);
+        $this->assertEquals(2000000.0, $ownerData['metrics']['revenue']);
+        $this->assertEquals(1512000.0, $ownerData['metrics']['total_crew_wages']);
+        $this->assertEquals(0.0, $ownerData['metrics']['total_crew_wages_paid']);
+        $this->assertEquals(1512000.0, $ownerData['metrics']['total_crew_wages_unpaid']);
+        $this->assertEquals(2000000.0, $ownerData['metrics']['net_revenue']);
+        $this->assertEquals(488000.0, $ownerData['metrics']['net_after_all_wages']);
 
-        // 3. Toggle first wage entry as PAID
+        // 3. Toggle first wage entry as PAID -> net_revenue deducts 720.000 transparently!
         $this->actingAs($owner)->patch(route('admin.bookings.crew_wages.toggle_paid', [
             'id'      => $booking->id,
             'wage_id' => $wages[0]->id,
-        ]))->assertRedirect()->assertSessionHas('success');
+        ]))->assertRedirect(route('admin.bookings.index', ['tab' => 'crew_wages']))
+          ->assertSessionHas('success');
 
         $wages[0]->refresh();
         $this->assertTrue($wages[0]->is_paid);
         $this->assertNotNull($wages[0]->paid_at);
 
+        $afterPaidData = app(AdminDashboardService::class)->getDashboardData(true);
+        $this->assertEquals(720000.0, $afterPaidData['metrics']['total_crew_wages_paid']);
+        $this->assertEquals(792000.0, $afterPaidData['metrics']['total_crew_wages_unpaid']);
+        $this->assertEquals(1280000.0, $afterPaidData['metrics']['net_revenue']);
+
+        // Verify Finance dropdown & Crew Wages tab render cleanly for Owner
+        $this->actingAs($owner)->get(route('admin.bookings.index', ['tab' => 'crew_wages']))
+            ->assertStatus(200)
+            ->assertSee('Finance')
+            ->assertSee('Crew Wages')
+            ->assertSee('Record Crew Wage');
+
         // 4. Delete second wage entry
         $this->actingAs($owner)->delete(route('admin.bookings.crew_wages.delete', [
             'id'      => $booking->id,
             'wage_id' => $wages[1]->id,
-        ]))->assertRedirect()->assertSessionHas('success');
+        ]))->assertRedirect(route('admin.bookings.index', ['tab' => 'crew_wages']))
+          ->assertSessionHas('success');
 
         $this->assertDatabaseCount('booking_crew_wages', 1);
     }

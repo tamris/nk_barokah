@@ -11,7 +11,9 @@ use App\Models\Booking;
 use App\Models\Package;
 use App\Models\Setting;
 use App\Services\AdminDashboardService;
+use App\Services\AdminNotificationService;
 use Carbon\Carbon;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -31,6 +33,44 @@ class BookingManagementController extends Controller
         $isOwner = Auth::user()?->isOwner() ?? false;
 
         return view('admin.bookings.index', $this->dashboardService->getDashboardData($isOwner));
+    }
+
+    /**
+     * Lightweight polling endpoint for Smart Auto-Sync.
+     * Returns minimal JSON when unchanged; returns fresh payloads when new bookings or updates occur.
+     */
+    public function liveSync(Request $request, AdminNotificationService $notificationService): JsonResponse
+    {
+        $isOwner = Auth::user()?->isOwner() ?? false;
+        $clientSig = trim((string) $request->query('sig', ''));
+        $currentSig = $this->dashboardService->computeSyncSignature($isOwner);
+
+        if ($clientSig !== '' && hash_equals($currentSig, $clientSig)) {
+            return response()->json([
+                'changed'   => false,
+                'signature' => $currentSig,
+            ])->header('Cache-Control', 'no-store, no-cache, must-revalidate');
+        }
+
+        $data = $this->dashboardService->getDashboardData($isOwner);
+        $notifs = $notificationService->getNotifications();
+
+        return response()->json([
+            'changed'              => true,
+            'signature'            => $currentSig,
+            'allBookings'          => $data['bookingsPayload']->values()->all(),
+            'clientsList'          => $data['clientsPayload']->values()->all(),
+            'crewWagesList'        => $isOwner ? $data['crewWagesPayload']->values()->all() : [],
+            'cashFlowTransactions' => $isOwner ? ($data['cashFlowPayload']['transactions'] ?? []) : [],
+            'metrics'              => $data['metrics'],
+            'notifications'        => [
+                'urgent_count'     => (int) ($notifs['urgent_count'] ?? 0),
+                'field_count'      => (int) ($notifs['field_count'] ?? 0),
+                'total_count'      => (int) ($notifs['total_count'] ?? 0),
+                'action_required'  => $isOwner ? $notifs['action_required']->values()->all() : [],
+                'field_operations' => $notifs['field_operations']->values()->all(),
+            ],
+        ])->header('Cache-Control', 'no-store, no-cache, must-revalidate');
     }
 
     public function show($id): RedirectResponse

@@ -154,6 +154,8 @@ html.dark .bg-slate-50\/50 {
 html.dark .bg-\[\#E8EFED\],
 html.dark .bg-\[\#EBF2F0\],
 html.dark .bg-\[\#ECEFEF\],
+html.dark .bg-\[\#EEF4F2\],
+html.dark .bg-\[\#F1F5F4\],
 html.dark .bg-\[\#F1F5F9\],
 html.dark .bg-slate-100,
 html.dark .bg-slate-100\/80,
@@ -466,6 +468,7 @@ html.dark .hover\:bg-teal-100:hover {
 }
 
 html.dark .hover\:bg-emerald-100:hover,
+html.dark .hover\:bg-\[\#E6F6EF\]:hover,
 html.dark .hover\:bg-\[\#D5F0E4\]:hover,
 html.dark .hover\:bg-\[\#D7F0E5\]:hover,
 html.dark .hover\:bg-\[\#D1FAE5\]:hover {

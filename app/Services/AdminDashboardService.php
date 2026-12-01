@@ -10,10 +10,49 @@ use App\Models\Setting;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 class AdminDashboardService
 {
+    /**
+     * Ultra-lightweight fingerprint of transactional data for live polling.
+     * Avoids hydrating models when nothing has changed since the client's last sync.
+     */
+    public function computeSyncSignature(bool $isOwner = true): string
+    {
+        $bookingsQuery = DB::table('bookings');
+        if (!$isOwner) {
+            $bookingsQuery->whereIn('status', ['confirmed', 'completed']);
+        }
+        $bookingStats = $bookingsQuery->selectRaw('COUNT(*) as cnt, COALESCE(MAX(id), 0) as max_id, MAX(updated_at) as max_upd')->first();
+
+        $parts = [
+            $isOwner ? 'owner' : 'staff',
+            (string) ($bookingStats->cnt ?? 0),
+            (string) ($bookingStats->max_id ?? 0),
+            (string) ($bookingStats->max_upd ?? ''),
+        ];
+
+        if ($isOwner) {
+            if (Schema::hasTable('booking_crew_wages')) {
+                $wageStats = DB::table('booking_crew_wages')
+                    ->selectRaw('COUNT(*) as cnt, COALESCE(MAX(id), 0) as max_id, MAX(updated_at) as max_upd')
+                    ->first();
+                $parts[] = 'w:' . ($wageStats->cnt ?? 0) . ':' . ($wageStats->max_id ?? 0) . ':' . ($wageStats->max_upd ?? '');
+            }
+
+            if (Schema::hasTable('cash_flow_entries')) {
+                $cfStats = DB::table('cash_flow_entries')
+                    ->selectRaw('COUNT(*) as cnt, COALESCE(MAX(id), 0) as max_id, MAX(updated_at) as max_upd')
+                    ->first();
+                $parts[] = 'cf:' . ($cfStats->cnt ?? 0) . ':' . ($cfStats->max_id ?? 0) . ':' . ($cfStats->max_upd ?? '');
+            }
+        }
+
+        return sha1(implode('|', $parts));
+    }
+
     public function getDashboardData(bool $isOwner = true): array
     {
         Carbon::setLocale(app()->getLocale());
@@ -44,16 +83,23 @@ class AdminDashboardService
         $addons = Addon::orderBy('name')->get();
         $today = Carbon::today();
 
+        $cashFlowPayload = $isOwner
+            ? app(CashFlowService::class)->buildReport('all', null, null, $allBookings)
+            : null;
+
         return [
-            'bookingsPayload' => $this->formatBookings($allBookings, $today, $isOwner && $hasCrewWageTables),
-            'clientsPayload'  => $this->formatClients($allBookings),
-            'packagesPayload' => $this->formatPackages($packages),
-            'addonsPayload'   => $this->formatAddons($addons),
-            'metrics'         => $this->calculateMetrics($allBookings, $today),
-            'initialCalYear'  => (int) $today->year,
-            'initialCalMonth' => (int) $today->month,
-            'settings'        => Setting::getAll(),
-            'staffAccount'    => User::where('role', User::ROLE_STAFF)->first(),
+            'bookingsPayload'  => $this->formatBookings($allBookings, $today, $isOwner && $hasCrewWageTables),
+            'clientsPayload'   => $this->formatClients($allBookings),
+            'packagesPayload'  => $this->formatPackages($packages),
+            'addonsPayload'    => $this->formatAddons($addons),
+            'crewWagesPayload' => ($isOwner && $hasCrewWageTables) ? $this->formatAllCrewWages($allBookings, app()->getLocale()) : collect(),
+            'cashFlowPayload'  => $cashFlowPayload,
+            'syncSignature'    => $this->computeSyncSignature($isOwner),
+            'metrics'          => $this->calculateMetrics($allBookings, $today, $isOwner && $hasCrewWageTables),
+            'initialCalYear'   => (int) $today->year,
+            'initialCalMonth'  => (int) $today->month,
+            'settings'         => Setting::getAll(),
+            'staffAccount'     => User::where('role', User::ROLE_STAFF)->first(),
         ];
     }
 
@@ -412,7 +458,65 @@ class AdminDashboardService
         ])->values();
     }
 
-    private function calculateMetrics(Collection $allBookings, Carbon $today): array
+    private function formatAllCrewWages(Collection $allBookings, string $locale): Collection
+    {
+        $fmtNum = fn ($v) => rtrim(rtrim(number_format((float) $v, 2, ',', '.'), '0'), ',');
+        $items = collect();
+
+        foreach ($allBookings as $b) {
+            if (!$b->relationLoaded('crewWages')) {
+                continue;
+            }
+            $eventDate = Carbon::parse($b->event_date)->locale($locale);
+            $eventEndDate = $b->event_end_date ? Carbon::parse($b->event_end_date)->locale($locale) : $eventDate->copy();
+            $dateShort = $eventDate->isSameDay($eventEndDate)
+                ? $eventDate->isoFormat('D MMM Y')
+                : ($eventDate->month === $eventEndDate->month
+                    ? $eventDate->isoFormat('D') . ' - ' . $eventEndDate->isoFormat('D MMM Y')
+                    : $eventDate->isoFormat('D MMM') . ' - ' . $eventEndDate->isoFormat('D MMM Y'));
+
+            foreach ($b->crewWages as $w) {
+                $dimLabel = ($w->length_m && $w->width_m)
+                    ? $fmtNum($w->length_m) . ' × ' . $fmtNum($w->width_m) . 'm'
+                    : null;
+
+                $items->push([
+                    'id'                 => $w->id,
+                    'booking_id'         => $b->id,
+                    'invoice_code'       => $b->invoice_number,
+                    'client_name'        => $b->customer_name,
+                    'package_name'       => $b->package_name,
+                    'event_date_short'   => $dateShort,
+                    'event_month_key'    => $eventDate->format('Y-m'),
+                    'wage_type_name'     => $w->wage_type_name,
+                    'unit'               => $w->unit ?: 'm²',
+                    'length_m'           => $w->length_m !== null ? (float) $w->length_m : null,
+                    'width_m'            => $w->width_m !== null ? (float) $w->width_m : null,
+                    'dimension_label'    => $dimLabel,
+                    'meters'             => (float) $w->meters,
+                    'meters_formatted'   => $fmtNum($w->meters) . ' ' . ($w->unit ?: 'm²'),
+                    'rate_per_meter'     => (float) $w->rate_per_meter,
+                    'rate_formatted'     => 'Rp ' . number_format((float) $w->rate_per_meter, 0, ',', '.'),
+                    'subtotal'           => (float) $w->subtotal,
+                    'subtotal_formatted' => 'Rp ' . number_format((float) $w->subtotal, 0, ',', '.'),
+                    'notes'              => $w->notes ?: '',
+                    'is_paid'            => (bool) $w->is_paid,
+                    'paid_at_label'      => $w->paid_at
+                        ? ($locale === 'id'
+                            ? $w->paid_at->copy()->locale('id')->isoFormat('D MMM Y')
+                            : $w->paid_at->format('M d, Y'))
+                        : null,
+                    'created_at_ts'      => $w->created_at ? $w->created_at->timestamp : 0,
+                    'toggle_paid_url'    => route('admin.bookings.crew_wages.toggle_paid', ['id' => $b->id, 'wage_id' => $w->id]),
+                    'delete_url'         => route('admin.bookings.crew_wages.delete', ['id' => $b->id, 'wage_id' => $w->id]),
+                ]);
+            }
+        }
+
+        return $items->sortByDesc('id')->values();
+    }
+
+    private function calculateMetrics(Collection $allBookings, Carbon $today, bool $includeCrewWages = false): array
     {
         $todayCount = $allBookings->filter(function ($b) use ($today) {
             if ($b->status === 'rejected') {
@@ -438,6 +542,29 @@ class AdminDashboardService
         })->sum('amount_paid');
         $totalOutstanding = (float) $outstandingBookings->sum('remaining_balance');
         $totalBilled = (float) $allBookings->where('status', '!=', 'rejected')->sum('grand_total');
+
+        $totalCrewWages = 0.0;
+        $totalCrewWagesPaid = 0.0;
+        $unpaidWagesCount = 0;
+        if ($includeCrewWages) {
+            foreach ($allBookings as $b) {
+                if ($b->status === 'rejected' || !$b->relationLoaded('crewWages')) {
+                    continue;
+                }
+                foreach ($b->crewWages as $w) {
+                    $sub = (float) $w->subtotal;
+                    $totalCrewWages += $sub;
+                    if ($w->is_paid) {
+                        $totalCrewWagesPaid += $sub;
+                    } else {
+                        $unpaidWagesCount++;
+                    }
+                }
+            }
+        }
+        $totalCrewWagesUnpaid = max(0.0, $totalCrewWages - $totalCrewWagesPaid);
+        $netRevenue = $totalCollected - $totalCrewWagesPaid;
+        $netAfterAllWages = $totalCollected - $totalCrewWages;
 
         $topPackage = $allBookings
             ->where('status', '!=', 'rejected')
@@ -504,10 +631,21 @@ class AdminDashboardService
             'revenue_short'         => $totalCollected >= 1000000
                 ? 'Rp ' . number_format($totalCollected / 1000000, $totalCollected % 1000000 === 0 ? 0 : 1, ',', '.') . ' Jt'
                 : 'Rp ' . number_format($totalCollected, 0, ',', '.'),
-            'total_collected_fmt'   => 'Rp ' . number_format($totalCollected, 0, ',', '.'),
-            'total_outstanding_fmt' => 'Rp ' . number_format($totalOutstanding, 0, ',', '.'),
-            'total_billed_fmt'      => 'Rp ' . number_format($totalBilled, 0, ',', '.'),
-            'top_package'           => $topPackage,
+            'total_collected_fmt'       => 'Rp ' . number_format($totalCollected, 0, ',', '.'),
+            'total_outstanding_fmt'     => 'Rp ' . number_format($totalOutstanding, 0, ',', '.'),
+            'total_billed_fmt'          => 'Rp ' . number_format($totalBilled, 0, ',', '.'),
+            'total_crew_wages'          => $totalCrewWages,
+            'total_crew_wages_fmt'      => 'Rp ' . number_format($totalCrewWages, 0, ',', '.'),
+            'total_crew_wages_paid'     => $totalCrewWagesPaid,
+            'total_crew_wages_paid_fmt' => 'Rp ' . number_format($totalCrewWagesPaid, 0, ',', '.'),
+            'total_crew_wages_unpaid'   => $totalCrewWagesUnpaid,
+            'total_crew_wages_unpaid_fmt' => 'Rp ' . number_format($totalCrewWagesUnpaid, 0, ',', '.'),
+            'unpaid_wages_count'        => $unpaidWagesCount,
+            'net_revenue'               => $netRevenue,
+            'net_revenue_fmt'           => 'Rp ' . number_format($netRevenue, 0, ',', '.'),
+            'net_after_all_wages'       => $netAfterAllWages,
+            'net_after_all_wages_fmt'   => 'Rp ' . number_format($netAfterAllWages, 0, ',', '.'),
+            'top_package'               => $topPackage,
         ];
     }
 }
