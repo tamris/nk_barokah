@@ -58,6 +58,10 @@
 
                 @include('admin.bookings.partials.detail.card-services')
 
+                @if($isOwner ?? false)
+                    @include('admin.bookings.partials.detail.card-crew-wages')
+                @endif
+
                 @include('admin.bookings.partials.detail.card-payment-proof')
 
             </div>

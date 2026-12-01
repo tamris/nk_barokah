@@ -60,6 +60,9 @@ Route::prefix('admin')->name('admin.')->middleware('admin.locale')->group(functi
             Route::post('/bookings/{id}/owner-discount', [BookingFinanceController::class, 'updateOwnerDiscount'])->name('bookings.owner_discount');
             Route::post('/bookings/{id}/transport', [BookingFinanceController::class, 'updateTransport'])->name('bookings.transport');
             Route::delete('/bookings/{id}/addons/{addon_id}', [BookingFinanceController::class, 'deleteAddon'])->name('bookings.addons.delete');
+            Route::post('/bookings/{id}/crew-wages', [BookingFinanceController::class, 'storeCrewWage'])->name('bookings.crew_wages.store');
+            Route::patch('/bookings/{id}/crew-wages/{wage_id}/toggle-paid', [BookingFinanceController::class, 'toggleCrewWagePaid'])->name('bookings.crew_wages.toggle_paid');
+            Route::delete('/bookings/{id}/crew-wages/{wage_id}', [BookingFinanceController::class, 'deleteCrewWage'])->name('bookings.crew_wages.delete');
 
             // Master Packages & Addons
             Route::get('/masters', [MasterDataController::class, 'index'])->name('masters.index');

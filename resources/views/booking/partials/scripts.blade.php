@@ -183,6 +183,7 @@
             surveyNotes: '{{ old("survey_notes", "") }}',
             tentColorOpen: false,
             tentColorCustomMode: false,
+            isSubmitting: false,
             tentColorPresets: [
                 { name: 'Full Putih', dot: 'bg-white border border-slate-300' },
                 { name: 'Full Hitam', dot: 'bg-[#18181B]' },
@@ -300,6 +301,10 @@
                 if (this.tentColorTheme && !this.tentColorPresets.find(p => p.name === this.tentColorTheme)) {
                     this.tentColorCustomMode = true;
                 }
+
+                window.addEventListener('pageshow', () => {
+                    this.isSubmitting = false;
+                });
             },
 
             formatPhoneNumber(raw) {
@@ -871,6 +876,10 @@
             },
 
             submitBookingForm() {
+                if (this.isSubmitting) {
+                    return;
+                }
+
                 const form = document.getElementById('reservationForm');
 
                 if (this.isCustomPackage && this.activeAddons.length === 0) {
@@ -918,6 +927,7 @@
                 }
 
                 this.formErrors.step4 = null;
+                this.isSubmitting = true;
                 form.submit();
             },
 

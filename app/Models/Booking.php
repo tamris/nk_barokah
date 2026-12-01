@@ -107,6 +107,11 @@ class Booking extends Model
         return $this->hasMany(BookingAddon::class);
     }
 
+    public function crewWages(): HasMany
+    {
+        return $this->hasMany(BookingCrewWage::class);
+    }
+
     /**
      * Format nomor telepon WhatsApp klien menjadi format internasional (62xxx).
      */

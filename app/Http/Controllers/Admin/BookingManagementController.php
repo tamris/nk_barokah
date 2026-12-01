@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Jobs\SyncBookingToGoogleServicesJob;
 use App\Mail\BookingConfirmedMail;
+use App\Mail\BookingSettledMail;
 use App\Models\Addon;
 use App\Models\Booking;
 use App\Models\Package;
@@ -389,7 +390,7 @@ class BookingManagementController extends Controller
 
     public function complete($id): RedirectResponse
     {
-        $booking = Booking::with('addons')->findOrFail($id);
+        $booking = Booking::with(['package', 'addons'])->findOrFail($id);
 
         if ($booking->status !== 'confirmed') {
             return redirect()->route('admin.bookings.index', ['booking_id' => $booking->id])
@@ -404,6 +405,8 @@ class BookingManagementController extends Controller
                 ->with('error', __('admin.detail.complete_too_early', ['date' => $formattedDate]));
         }
 
+        $wasAlreadyPaid = (float) $booking->remaining_balance <= 0;
+
         $booking->update([
             'status'            => 'completed',
             'payment_type'      => 'lunas',
@@ -413,13 +416,19 @@ class BookingManagementController extends Controller
 
         SyncBookingToGoogleServicesJob::dispatch($booking);
 
+        $emailNote = !$wasAlreadyPaid
+            ? $this->sendSettlementEmailIfApplicable($booking->fresh(['package', 'addons']))
+            : '';
+
         return redirect()->route('admin.bookings.index', ['booking_id' => $booking->id])
-            ->with('success', "Status acara #{$booking->invoice_number} ({$booking->customer_name}) telah diselesaikan. Pembayaran otomatis tercatat LUNAS 100%.");
+            ->with('success', "Status acara #{$booking->invoice_number} ({$booking->customer_name}) telah diselesaikan. Pembayaran otomatis tercatat LUNAS 100%.{$emailNote}");
     }
 
     public function settle($id): RedirectResponse
     {
-        $booking = Booking::with('addons')->findOrFail($id);
+        $booking = Booking::with(['package', 'addons'])->findOrFail($id);
+        $wasAlreadyPaid = (float) $booking->remaining_balance <= 0 && strtolower((string) $booking->payment_type) === 'lunas';
+
         $booking->update([
             'payment_type'      => 'lunas',
             'amount_paid'       => $booking->grand_total,
@@ -428,7 +437,34 @@ class BookingManagementController extends Controller
 
         SyncBookingToGoogleServicesJob::dispatch($booking);
 
+        $emailNote = !$wasAlreadyPaid
+            ? $this->sendSettlementEmailIfApplicable($booking->fresh(['package', 'addons']))
+            : '';
+
         return redirect()->route('admin.bookings.index', ['booking_id' => $booking->id])
-            ->with('success', "Pelunasan reservasi #{$booking->invoice_number} ({$booking->customer_name}) berhasil dicatat. Status pembayaran kini LUNAS 100%.");
+            ->with('success', "Pelunasan reservasi #{$booking->invoice_number} ({$booking->customer_name}) berhasil dicatat. Status pembayaran kini LUNAS 100%.{$emailNote}");
+    }
+
+    private function sendSettlementEmailIfApplicable(Booking $booking): string
+    {
+        $recipientEmail = trim((string) ($booking->customer_email ?? ''));
+        if ($recipientEmail === '' || $recipientEmail === '-' || !filter_var($recipientEmail, FILTER_VALIDATE_EMAIL)) {
+            return '';
+        }
+
+        try {
+            Mail::to($recipientEmail)->send(new BookingSettledMail($booking));
+
+            return " Email kuitansi pelunasan (PDF) telah dikirim ke {$recipientEmail}.";
+        } catch (\Throwable $e) {
+            Log::warning('Gagal mengirim email kuitansi pelunasan ke customer.', [
+                'booking_id' => $booking->id,
+                'invoice'    => $booking->invoice_number,
+                'email'      => $recipientEmail,
+                'error'      => $e->getMessage(),
+            ]);
+
+            return " (Catatan: Email pelunasan ke {$recipientEmail} belum terkirim, cek pengaturan MAIL di .env.)";
+        }
     }
 }

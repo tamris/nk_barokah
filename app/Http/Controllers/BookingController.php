@@ -8,6 +8,7 @@ use App\Models\Package;
 use App\Models\Addon;
 use App\Models\Setting;
 use App\Jobs\SyncBookingToGoogleServicesJob;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -58,8 +59,63 @@ class BookingController extends Controller
     public function store(StoreBookingRequest $request)
     {
         $validated = $request->validated();
+        $submissionToken = trim((string) ($validated['submission_token'] ?? ''));
 
-        $booking = DB::transaction(function () use ($request, $validated) {
+        // 1. Server-side idempotency: jika token form ini sudah sukses diproses (double click / retry),
+        // langsung arahkan ke halaman sukses tanpa membuat booking ganda.
+        if ($submissionToken !== '') {
+            $cachedInvoice = Cache::get("booking_submit_token:{$submissionToken}");
+            if ($cachedInvoice) {
+                return redirect()->route('booking.success', $cachedInvoice);
+            }
+        }
+
+        // 2. Atomic lock agar 2 klik bersamaan (dalam milidetik yang sama) diproses berurutan & aman.
+        $normalizedPhone = preg_replace('/[^\d]/', '', (string) $validated['customer_phone']);
+        $normalizedPhone = preg_replace('/^0/', '62', $normalizedPhone);
+        $lockKey = $submissionToken !== ''
+            ? "booking_submit_lock:token:{$submissionToken}"
+            : 'booking_submit_lock:fp:' . md5($normalizedPhone . '|' . $validated['event_date'] . '|' . $validated['package_id']);
+
+        $lock = Cache::lock($lockKey, 15);
+        $createdNew = false;
+
+        try {
+            $lock->block(10);
+
+            if ($submissionToken !== '') {
+                $cachedInvoice = Cache::get("booking_submit_token:{$submissionToken}");
+                if ($cachedInvoice) {
+                    return redirect()->route('booking.success', $cachedInvoice);
+                }
+            }
+
+            // 3. Anti-duplikat konten (window 10 menit): cegah booking dobel dari HP/tanggal/paket/nominal yang identik
+            $recentMatch = Booking::whereIn('status', ['pending_verification', 'confirmed'])
+                ->whereDate('event_date', $validated['event_date'])
+                ->where('package_id', $validated['package_id'])
+                ->where('payment_type', $validated['payment_type'])
+                ->where('created_at', '>=', now()->subMinutes(10))
+                ->get()
+                ->first(function (Booking $existing) use ($normalizedPhone, $validated) {
+                    $existingPhone = preg_replace('/^0/', '62', preg_replace('/[^\d]/', '', (string) $existing->customer_phone));
+                    if ($existingPhone !== $normalizedPhone) {
+                        return false;
+                    }
+                    if ($validated['payment_type'] === 'dp') {
+                        return abs((float) $existing->amount_paid - (float) ($validated['nominal_dp'] ?? 0)) < 1;
+                    }
+                    return true;
+                });
+
+            if ($recentMatch) {
+                if ($submissionToken !== '') {
+                    Cache::put("booking_submit_token:{$submissionToken}", $recentMatch->invoice_number, now()->addMinutes(30));
+                }
+                return redirect()->route('booking.success', $recentMatch->invoice_number);
+            }
+
+            $booking = DB::transaction(function () use ($request, $validated) {
             $package = Package::findOrFail($validated['package_id']);
             
             // Kalkulasi Server-Side untuk Add-ons
@@ -178,8 +234,19 @@ class BookingController extends Controller
             return $booking;
         });
 
+            $createdNew = true;
+
+            if ($submissionToken !== '') {
+                Cache::put("booking_submit_token:{$submissionToken}", $booking->invoice_number, now()->addMinutes(30));
+            }
+        } finally {
+            optional($lock)->release();
+        }
+
         // Trigger Queue Job ke Google Sheets & Calendar (Background Process)
-        SyncBookingToGoogleServicesJob::dispatch($booking);
+        if ($createdNew) {
+            SyncBookingToGoogleServicesJob::dispatch($booking);
+        }
 
         return redirect()->route('booking.success', $booking->invoice_number);
     }

@@ -40,6 +40,7 @@ class BookingResetService
 
         $deletedBookings = DB::table('bookings')->count();
         $deletedAddons = DB::table('booking_addons')->count();
+        $hasCrewWagesTable = Schema::hasTable('booking_crew_wages');
 
         $proofPaths = $deleteProofFiles
             ? DB::table('bookings')
@@ -54,12 +55,19 @@ class BookingResetService
         Schema::disableForeignKeyConstraints();
         try {
             if ($driver === 'pgsql') {
-                DB::statement('TRUNCATE TABLE booking_addons, bookings RESTART IDENTITY CASCADE');
+                $tables = $hasCrewWagesTable ? 'booking_crew_wages, booking_addons, bookings' : 'booking_addons, bookings';
+                DB::statement("TRUNCATE TABLE {$tables} RESTART IDENTITY CASCADE");
             } else {
+                if ($hasCrewWagesTable) {
+                    DB::table('booking_crew_wages')->truncate();
+                }
                 DB::table('booking_addons')->truncate();
                 DB::table('bookings')->truncate();
 
                 if (in_array($driver, ['mysql', 'mariadb'], true)) {
+                    if ($hasCrewWagesTable) {
+                        DB::statement('ALTER TABLE booking_crew_wages AUTO_INCREMENT = 1');
+                    }
                     DB::statement('ALTER TABLE booking_addons AUTO_INCREMENT = 1');
                     DB::statement('ALTER TABLE bookings AUTO_INCREMENT = 1');
                 } elseif ($driver === 'sqlite') {
@@ -68,7 +76,7 @@ class BookingResetService
                     );
                     if ($hasSequenceTable) {
                         DB::table('sqlite_sequence')
-                            ->whereIn('name', ['booking_addons', 'bookings'])
+                            ->whereIn('name', ['booking_crew_wages', 'booking_addons', 'bookings'])
                             ->delete();
                     }
                 }

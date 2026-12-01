@@ -4,11 +4,13 @@ namespace App\Services;
 
 use App\Models\Addon;
 use App\Models\Booking;
+use App\Models\BookingCrewWage;
 use App\Models\Package;
 use App\Models\Setting;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Schema;
 
 class AdminDashboardService
 {
@@ -16,7 +18,14 @@ class AdminDashboardService
     {
         Carbon::setLocale(app()->getLocale());
 
-        $bookingsQuery = Booking::with(['package', 'addons'])
+        $hasCrewWageTables = Schema::hasTable('booking_crew_wages');
+
+        $relations = ['package', 'addons'];
+        if ($isOwner && $hasCrewWageTables) {
+            $relations[] = 'crewWages';
+        }
+
+        $bookingsQuery = Booking::with($relations)
             ->orderByDesc('created_at');
 
         // Field Coordinator only sees confirmed & completed bookings (hide Inquiry & Cancelled)
@@ -36,7 +45,7 @@ class AdminDashboardService
         $today = Carbon::today();
 
         return [
-            'bookingsPayload' => $this->formatBookings($allBookings, $today),
+            'bookingsPayload' => $this->formatBookings($allBookings, $today, $isOwner && $hasCrewWageTables),
             'clientsPayload'  => $this->formatClients($allBookings),
             'packagesPayload' => $this->formatPackages($packages),
             'addonsPayload'   => $this->formatAddons($addons),
@@ -48,12 +57,12 @@ class AdminDashboardService
         ];
     }
 
-    private function formatBookings(Collection $allBookings, Carbon $today): Collection
+    private function formatBookings(Collection $allBookings, Carbon $today, bool $includeCrewWages = false): Collection
     {
         $warehouseAddress = Setting::get('warehouse_address', 'NK Barokah Tenda Slawi Kulon');
         $locale = app()->getLocale();
 
-        return $allBookings->map(function (Booking $b) use ($today, $warehouseAddress, $locale) {
+        return $allBookings->map(function (Booking $b) use ($today, $warehouseAddress, $locale, $includeCrewWages) {
             $eventDate = Carbon::parse($b->event_date)->locale($locale);
             $eventEndDate = $b->event_end_date ? Carbon::parse($b->event_end_date)->locale($locale) : $eventDate->copy();
             $durationDays = max(1, (int) ($b->duration_days ?: ($eventDate->diffInDays($eventEndDate) + 1)));
@@ -103,6 +112,48 @@ class AdminDashboardService
             }
 
             $relativeDate = $this->formatRelativeDate($eventDate, $eventEndDate, $today);
+
+            $crewWagesList = [];
+            $crewWagesTotal = 0.0;
+            $crewWagesPaidTotal = 0.0;
+            $crewWagesUnpaidTotal = 0.0;
+            if ($includeCrewWages) {
+                $wagesCol = $b->relationLoaded('crewWages') ? $b->crewWages : collect();
+                $crewWagesTotal = (float) $wagesCol->sum('subtotal');
+                $crewWagesPaidTotal = (float) $wagesCol->where('is_paid', true)->sum('subtotal');
+                $crewWagesUnpaidTotal = max(0.0, $crewWagesTotal - $crewWagesPaidTotal);
+                $crewWagesList = $wagesCol->map(function (BookingCrewWage $w) use ($b, $locale) {
+                    $fmtNum = fn ($v) => rtrim(rtrim(number_format((float) $v, 2, ',', '.'), '0'), ',');
+                    $dimLabel = ($w->length_m && $w->width_m)
+                        ? $fmtNum($w->length_m) . ' × ' . $fmtNum($w->width_m) . 'm'
+                        : null;
+
+                    return [
+                        'id'                 => $w->id,
+                        'wage_type_name'     => $w->wage_type_name,
+                        'unit'               => $w->unit ?: 'm²',
+                        'length_m'           => $w->length_m !== null ? (float) $w->length_m : null,
+                        'width_m'            => $w->width_m !== null ? (float) $w->width_m : null,
+                        'dimension_label'    => $dimLabel,
+                        'meters'             => (float) $w->meters,
+                        'meters_formatted'   => $fmtNum($w->meters) . ' ' . ($w->unit ?: 'm²'),
+                        'rate_per_meter'     => (float) $w->rate_per_meter,
+                        'rate_formatted'     => 'Rp ' . number_format((float) $w->rate_per_meter, 0, ',', '.'),
+                        'subtotal'           => (float) $w->subtotal,
+                        'subtotal_formatted' => 'Rp ' . number_format((float) $w->subtotal, 0, ',', '.'),
+                        'notes'              => $w->notes ?: '',
+                        'is_paid'            => (bool) $w->is_paid,
+                        'paid_at_label'      => $w->paid_at
+                            ? ($locale === 'id'
+                                ? $w->paid_at->copy()->locale('id')->isoFormat('D MMM Y')
+                                : $w->paid_at->format('M d, Y'))
+                            : null,
+                        'toggle_paid_url'    => route('admin.bookings.crew_wages.toggle_paid', ['id' => $b->id, 'wage_id' => $w->id]),
+                        'delete_url'         => route('admin.bookings.crew_wages.delete', ['id' => $b->id, 'wage_id' => $w->id]),
+                    ];
+                })->values()->all();
+            }
+            $netAfterWages = (float) $b->grand_total - $crewWagesTotal;
 
             return [
                 'id'                                 => $b->id,
@@ -225,6 +276,16 @@ class AdminDashboardService
                 'is_custom_setup_date'               => !empty($b->setup_date),
                 'spk_url'                            => route('admin.bookings.spk', $b->id),
                 'operations_url'                     => route('admin.bookings.operations', $b->id),
+                'crew_wages'                         => $crewWagesList,
+                'crew_wages_total'                   => $crewWagesTotal,
+                'crew_wages_total_formatted'         => 'Rp ' . number_format($crewWagesTotal, 0, ',', '.'),
+                'crew_wages_paid_total'              => $crewWagesPaidTotal,
+                'crew_wages_paid_formatted'          => 'Rp ' . number_format($crewWagesPaidTotal, 0, ',', '.'),
+                'crew_wages_unpaid_total'            => $crewWagesUnpaidTotal,
+                'crew_wages_unpaid_formatted'        => 'Rp ' . number_format($crewWagesUnpaidTotal, 0, ',', '.'),
+                'net_after_wages'                    => $netAfterWages,
+                'net_after_wages_formatted'          => 'Rp ' . number_format($netAfterWages, 0, ',', '.'),
+                'crew_wages_store_url'               => $includeCrewWages ? route('admin.bookings.crew_wages.store', $b->id) : null,
                 'avatar'                             => 'https://ui-avatars.com/api/?name=' . urlencode($b->customer_name) . '&background=E6F4F1&color=045D56&bold=true&size=128',
             ];
         })->values();

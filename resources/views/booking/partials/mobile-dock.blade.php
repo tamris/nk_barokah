@@ -21,8 +21,8 @@
 
             <!-- Right Buttons Group -->
             <div class="flex items-center gap-2 shrink-0">
-                <button type="button" x-show="step > 1" @click="step--"
-                        class="px-3.5 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 active:scale-95 text-slate-700 font-semibold text-xs transition cursor-pointer">
+                <button type="button" x-show="step > 1" @click="step--" :disabled="isSubmitting"
+                        class="px-3.5 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 disabled:opacity-50 active:scale-95 text-slate-700 font-semibold text-xs transition cursor-pointer">
                     Kembali
                 </button>
 
@@ -34,9 +34,13 @@
                 </button>
 
                 <button type="button" x-show="step === 4" @click="submitBookingForm()"
-                        :disabled="isDateBooked || !agreedToTerms"
-                        class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 disabled:bg-slate-300 active:scale-95 text-white font-bold text-xs tracking-wide transition flex items-center gap-1.5 cursor-pointer shadow-pill" x-cloak>
-                    <span>Konfirmasi Reservasi</span>
+                        :disabled="isDateBooked || !agreedToTerms || isSubmitting"
+                        class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 disabled:bg-slate-300 disabled:cursor-not-allowed active:scale-95 text-white font-bold text-xs tracking-wide transition flex items-center gap-1.5 cursor-pointer shadow-pill" x-cloak>
+                    <svg x-show="isSubmitting" x-cloak class="w-3.5 h-3.5 animate-spin shrink-0" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
+                        <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                    </svg>
+                    <span x-text="isSubmitting ? 'Memproses...' : 'Konfirmasi Reservasi'"></span>
                 </button>
             </div>
 

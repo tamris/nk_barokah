@@ -200,4 +200,105 @@ class BookingFinanceController extends Controller
         return redirect()->route('admin.bookings.index', ['booking_id' => $booking->id])
             ->with('success', "Item '{$name}' berhasil dihapus dari reservasi #{$booking->invoice_number}. Tagihan telah diperbarui.");
     }
+
+    public function storeCrewWage(Request $request, $id): RedirectResponse
+    {
+        $booking = Booking::findOrFail($id);
+
+        if ($booking->status === 'rejected') {
+            return redirect()->route('admin.bookings.index', ['booking_id' => $booking->id])
+                ->with('error', __('admin.crew_wages.cancelled_blocked'));
+        }
+
+        if ($request->has('rate_per_meter')) {
+            $rawRate = (string) $request->input('rate_per_meter');
+            $cleanRate = preg_match('/^\d+\.\d{2}$/', $rawRate)
+                ? (float) $rawRate
+                : (float) preg_replace('/[^\d]/', '', $rawRate);
+            $request->merge(['rate_per_meter' => $cleanRate]);
+        }
+
+        foreach (['length_m', 'width_m', 'meters'] as $dimKey) {
+            if ($request->filled($dimKey)) {
+                $normalized = str_replace(',', '.', trim((string) $request->input($dimKey)));
+                $request->merge([$dimKey => $normalized]);
+            }
+        }
+
+        $validated = $request->validate([
+            'wage_type_name' => ['required', 'string', 'max:100'],
+            'unit'           => ['nullable', 'string', 'max:30'],
+            'length_m'       => ['nullable', 'numeric', 'min:0.1', 'max:9999'],
+            'width_m'        => ['nullable', 'numeric', 'min:0.1', 'max:9999'],
+            'meters'         => ['nullable', 'numeric', 'min:0.1', 'max:99999'],
+            'rate_per_meter' => ['required', 'numeric', 'min:0'],
+            'notes'          => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $typeName = trim((string) $validated['wage_type_name']);
+        $unit = trim((string) ($validated['unit'] ?? '')) ?: 'm²';
+        $lengthM = isset($validated['length_m']) && $validated['length_m'] !== '' ? (float) $validated['length_m'] : null;
+        $widthM = isset($validated['width_m']) && $validated['width_m'] !== '' ? (float) $validated['width_m'] : null;
+
+        if (!empty($validated['meters']) && (float) $validated['meters'] > 0) {
+            $meters = round((float) $validated['meters'], 2);
+        } elseif ($lengthM !== null && $widthM !== null) {
+            $meters = round($lengthM * $widthM, 2);
+        } else {
+            return redirect()->route('admin.bookings.index', ['booking_id' => $booking->id])
+                ->withErrors(['meters' => __('admin.crew_wages.meters_required')]);
+        }
+
+        $ratePerMeter = (float) $validated['rate_per_meter'];
+        $subtotal = round($meters * $ratePerMeter);
+
+        $booking->crewWages()->create([
+            'wage_type_name' => $typeName,
+            'unit'           => $unit,
+            'length_m'       => $lengthM,
+            'width_m'        => $widthM,
+            'meters'         => $meters,
+            'rate_per_meter' => $ratePerMeter,
+            'subtotal'       => $subtotal,
+            'notes'          => $validated['notes'] ?? null,
+            'is_paid'        => false,
+        ]);
+
+        return redirect()->route('admin.bookings.index', ['booking_id' => $booking->id])
+            ->with('success', __('admin.crew_wages.added_success', [
+                'type'     => $typeName,
+                'meters'   => rtrim(rtrim(number_format($meters, 2, ',', '.'), '0'), ',') . ' ' . $unit,
+                'subtotal' => 'Rp ' . number_format($subtotal, 0, ',', '.'),
+            ]));
+    }
+
+    public function toggleCrewWagePaid($id, $wageId): RedirectResponse
+    {
+        $booking = Booking::findOrFail($id);
+        $wage = $booking->crewWages()->findOrFail($wageId);
+
+        $nextPaid = !$wage->is_paid;
+        $wage->update([
+            'is_paid' => $nextPaid,
+            'paid_at' => $nextPaid ? now() : null,
+        ]);
+
+        return redirect()->route('admin.bookings.index', ['booking_id' => $booking->id])
+            ->with('success', $nextPaid
+                ? __('admin.crew_wages.marked_paid', ['type' => $wage->wage_type_name])
+                : __('admin.crew_wages.marked_unpaid', ['type' => $wage->wage_type_name])
+            );
+    }
+
+    public function deleteCrewWage($id, $wageId): RedirectResponse
+    {
+        $booking = Booking::findOrFail($id);
+        $wage = $booking->crewWages()->findOrFail($wageId);
+        $typeName = $wage->wage_type_name;
+
+        $wage->delete();
+
+        return redirect()->route('admin.bookings.index', ['booking_id' => $booking->id])
+            ->with('success', __('admin.crew_wages.deleted_success', ['type' => $typeName]));
+    }
 }

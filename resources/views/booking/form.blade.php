@@ -152,8 +152,10 @@
             </div>
         @endif
 
-        <form id="reservationForm" action="{{ route('booking.store') }}" method="POST" enctype="multipart/form-data">
+        <form id="reservationForm" action="{{ route('booking.store') }}" method="POST" enctype="multipart/form-data"
+              @submit="if (isSubmitting) { $event.preventDefault(); return; } isSubmitting = true;">
             @csrf
+            <input type="hidden" name="submission_token" value="{{ (string) \Illuminate\Support\Str::uuid() }}">
 
             @include('booking.partials.step-1-schedule')
 
@@ -166,6 +168,29 @@
         </form>
 
     </main>
+
+    <!-- Full-Screen Submitting Loading Overlay (Prevents Double-Click & Shows Progress) -->
+    <div x-show="isSubmitting"
+         x-cloak
+         x-transition:enter="transition ease-out duration-200"
+         x-transition:enter-start="opacity-0"
+         x-transition:enter-end="opacity-100"
+         role="status"
+         aria-live="assertive"
+         class="fixed inset-0 z-[70] bg-slate-900/45 backdrop-blur-xs flex items-center justify-center p-5">
+        <div class="bg-white rounded-3xl max-w-xs w-full p-6 shadow-2xl border border-slate-200/80 text-center space-y-4">
+            <div class="relative w-12 h-12 mx-auto">
+                <div class="absolute inset-0 rounded-full border-[3px] border-brand-100"></div>
+                <div class="absolute inset-0 rounded-full border-[3px] border-brand-600 border-t-transparent animate-spin"></div>
+            </div>
+            <div class="space-y-1">
+                <p class="text-sm font-extrabold text-slate-900 tracking-tight">Sedang Memproses Reservasi...</p>
+                <p class="text-[11px] text-slate-500 leading-relaxed">
+                    Mohon tunggu sebentar dan jangan tutup halaman atau klik tombol kembali. Bukti transfer &amp; jadwal Anda sedang diamankan.
+                </p>
+            </div>
+        </div>
+    </div>
 
     @include('booking.partials.mobile-dock')
     @include('booking.partials.scripts')

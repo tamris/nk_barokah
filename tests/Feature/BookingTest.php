@@ -629,5 +629,81 @@ class BookingTest extends TestCase
         $this->assertEquals('sewa_alat', $booking->event_type);
         $this->assertEquals('Sewa Alat Lepas', $booking->event_type_label);
     }
+
+    public function test_duplicate_submission_with_same_token_does_not_create_two_bookings(): void
+    {
+        Queue::fake();
+        Storage::fake('public');
+
+        $package = Package::where('base_price', '>', 0)->first();
+        $eventDate = now()->addYears(2)->addDays(40)->format('Y-m-d');
+        $token = 'test-idempotency-token-001';
+
+        $payload = [
+            'submission_token' => $token,
+            'event_type'       => 'pernikahan',
+            'customer_name'    => 'REZA & DIAN',
+            'customer_phone'   => '081234567899',
+            'event_date'       => $eventDate,
+            'package_id'       => $package->id,
+            'payment_type'     => 'lunas',
+            'payment_proof'    => UploadedFile::fake()->create('proof1.jpg', 300, 'image/jpeg'),
+        ];
+
+        $firstResponse = $this->post(route('booking.store'), $payload);
+        $firstBooking = Booking::latest('id')->first();
+        $this->assertNotNull($firstBooking);
+        $firstResponse->assertRedirect(route('booking.success', $firstBooking->invoice_number));
+
+        // Rapid second submission with the exact same submission_token (double-click / retry)
+        $payload['payment_proof'] = UploadedFile::fake()->create('proof2.jpg', 300, 'image/jpeg');
+        $secondResponse = $this->post(route('booking.store'), $payload);
+
+        $secondResponse->assertRedirect(route('booking.success', $firstBooking->invoice_number));
+        $this->assertEquals(1, Booking::where('customer_name', 'REZA & DIAN')->count());
+        Queue::assertPushed(SyncBookingToGoogleServicesJob::class, 1);
+    }
+
+    public function test_recent_duplicate_booking_from_same_client_is_deduplicated_even_when_quota_allows_multiple(): void
+    {
+        Queue::fake();
+        Storage::fake('public');
+
+        \App\Models\Setting::set('max_events_per_day', 3);
+
+        $package = Package::where('base_price', '>', 0)->first();
+        $eventDate = now()->addYears(2)->addDays(45)->format('Y-m-d');
+
+        $firstResponse = $this->post(route('booking.store'), [
+            'submission_token' => 'token-attempt-1',
+            'event_type'       => 'pernikahan',
+            'customer_name'    => 'REZA & DIAN',
+            'customer_phone'   => '081255556666',
+            'event_date'       => $eventDate,
+            'package_id'       => $package->id,
+            'payment_type'     => 'dp',
+            'nominal_dp'       => 1500000,
+            'payment_proof'    => UploadedFile::fake()->create('p1.jpg', 300, 'image/jpeg'),
+        ]);
+
+        $firstBooking = Booking::latest('id')->first();
+        $firstResponse->assertRedirect(route('booking.success', $firstBooking->invoice_number));
+
+        // User refreshes/goes back with a new token and submits the identical order 2 minutes later
+        $secondResponse = $this->post(route('booking.store'), [
+            'submission_token' => 'token-attempt-2',
+            'event_type'       => 'pernikahan',
+            'customer_name'    => 'REZA & DIAN',
+            'customer_phone'   => '6281255556666',
+            'event_date'       => $eventDate,
+            'package_id'       => $package->id,
+            'payment_type'     => 'dp',
+            'nominal_dp'       => 1500000,
+            'payment_proof'    => UploadedFile::fake()->create('p2.jpg', 300, 'image/jpeg'),
+        ]);
+
+        $secondResponse->assertRedirect(route('booking.success', $firstBooking->invoice_number));
+        $this->assertEquals(1, Booking::whereDate('event_date', $eventDate)->count());
+    }
 }
 

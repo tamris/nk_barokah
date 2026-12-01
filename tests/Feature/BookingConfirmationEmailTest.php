@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Mail\BookingConfirmedMail;
+use App\Mail\BookingSettledMail;
 use App\Models\Booking;
 use App\Models\Package;
 use App\Models\User;
@@ -139,5 +140,114 @@ class BookingConfirmationEmailTest extends TestCase
         $response->assertRedirect(route('admin.bookings.index', ['booking_id' => $booking->id]));
         $response->assertSessionHas('success');
         $this->assertEquals('confirmed', $booking->fresh()->status);
+    }
+
+    public function test_settling_booking_sends_settled_mail_with_paid_pdf_and_complete_does_not_duplicate(): void
+    {
+        Mail::fake();
+        Queue::fake();
+
+        $owner = User::where('role', User::ROLE_OWNER)->first();
+        $package = Package::where('base_price', '>', 0)->first();
+
+        $booking = Booking::create([
+            'invoice_number'     => 'NKB/12/SETTLE01',
+            'customer_name'      => 'REZA & DIAN',
+            'customer_phone'     => '085183125526',
+            'customer_email'     => 'reza.dian@gmail.com',
+            'event_date'         => now()->format('Y-m-d'),
+            'event_end_date'     => now()->format('Y-m-d'),
+            'duration_days'      => 1,
+            'package_id'         => $package->id,
+            'package_name'       => $package->name,
+            'package_price'      => 7000000,
+            'addon_total_price'  => 0,
+            'grand_total'        => 7000000,
+            'amount_paid'        => 2000000,
+            'remaining_balance'  => 5000000,
+            'payment_type'       => 'dp',
+            'payment_proof_path' => '',
+            'status'             => 'confirmed',
+        ]);
+
+        // 1. Admin records full settlement -> sends BookingSettledMail with PDF attachment
+        $this->actingAs($owner)->post(route('admin.bookings.settle', $booking->id))
+            ->assertRedirect(route('admin.bookings.index', ['booking_id' => $booking->id]))
+            ->assertSessionHas('success');
+
+        Mail::assertSent(BookingSettledMail::class, function (BookingSettledMail $mail) {
+            $html = $mail->render();
+            $attachments = $mail->attachments();
+
+            return $mail->hasTo('reza.dian@gmail.com')
+                && str_contains($html, 'Pembayaran Lunas')
+                && str_contains($html, 'LUNAS (100%)')
+                && str_contains($html, 'NKB/12/SETTLE01')
+                && count($attachments) === 1;
+        });
+
+        // 2. Admin later marks event complete -> must NOT send duplicate settlement email
+        $this->actingAs($owner)->post(route('admin.bookings.complete', $booking->id))
+            ->assertRedirect(route('admin.bookings.index', ['booking_id' => $booking->id]))
+            ->assertSessionHas('success');
+
+        Mail::assertSentCount(1);
+    }
+
+    public function test_completing_unpaid_dp_booking_sends_settled_mail_and_no_email_skips_safely(): void
+    {
+        Mail::fake();
+        Queue::fake();
+
+        $owner = User::where('role', User::ROLE_OWNER)->first();
+        $package = Package::where('base_price', '>', 0)->first();
+
+        // Booking with email completed directly from DP -> sends settlement email
+        $withEmail = Booking::create([
+            'invoice_number'     => 'NKB/12/COMP01',
+            'customer_name'      => 'SELESAI LANGSUNG',
+            'customer_phone'     => '081200001111',
+            'customer_email'     => 'selesai@gmail.com',
+            'event_date'         => now()->format('Y-m-d'),
+            'event_end_date'     => now()->format('Y-m-d'),
+            'package_id'         => $package->id,
+            'package_name'       => $package->name,
+            'package_price'      => 5000000,
+            'addon_total_price'  => 0,
+            'grand_total'        => 5000000,
+            'amount_paid'        => 1000000,
+            'remaining_balance'  => 4000000,
+            'payment_type'       => 'dp',
+            'payment_proof_path' => '',
+            'status'             => 'confirmed',
+        ]);
+
+        // Booking without email settled -> skips silently without error
+        $noEmail = Booking::create([
+            'invoice_number'     => 'NKB/12/NOEMAILS',
+            'customer_name'      => 'TANPA EMAIL LUNAS',
+            'customer_phone'     => '081200002222',
+            'customer_email'     => null,
+            'event_date'         => now()->addDays(5)->format('Y-m-d'),
+            'package_id'         => $package->id,
+            'package_name'       => $package->name,
+            'package_price'      => 5000000,
+            'addon_total_price'  => 0,
+            'grand_total'        => 5000000,
+            'amount_paid'        => 1000000,
+            'remaining_balance'  => 4000000,
+            'payment_type'       => 'dp',
+            'payment_proof_path' => '',
+            'status'             => 'confirmed',
+        ]);
+
+        $this->actingAs($owner)->post(route('admin.bookings.complete', $withEmail->id))
+            ->assertSessionHas('success');
+
+        $this->actingAs($owner)->post(route('admin.bookings.settle', $noEmail->id))
+            ->assertSessionHas('success');
+
+        Mail::assertSent(BookingSettledMail::class, 1);
+        Mail::assertSent(BookingSettledMail::class, fn ($m) => $m->hasTo('selesai@gmail.com'));
     }
 }

@@ -7,6 +7,7 @@ use App\Models\Package;
 use App\Models\Addon;
 use App\Models\Setting;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\Validator;
 
 class StoreBookingRequest extends FormRequest
@@ -21,6 +22,7 @@ class StoreBookingRequest extends FormRequest
         $maxPerDay = (int) Setting::get('max_events_per_day', 1);
 
         return [
+            'submission_token' => ['nullable', 'string', 'max:100'],
             'event_type'     => ['nullable', 'string', 'in:pernikahan,khitanan,tasyakuran,instansi,sewa_alat'],
             'child_name'     => ['nullable', 'string', 'max:150'],
             'customer_name'  => ['required', 'string', 'max:150'],
@@ -31,6 +33,13 @@ class StoreBookingRequest extends FormRequest
                 'date', 
                 'after_or_equal:today',
                 function ($attribute, $value, $fail) use ($maxPerDay) {
+                    // Jika token submit ini sudah sukses diproses sebelumnya (double-click / refresh),
+                    // biarkan lolos agar controller langsung redirect ke halaman sukses booking yang sudah ada.
+                    $token = trim((string) $this->input('submission_token', ''));
+                    if ($token !== '' && Cache::has("booking_submit_token:{$token}")) {
+                        return;
+                    }
+
                     $start = \Carbon\Carbon::parse($value);
                     $endInput = $this->input('event_end_date');
                     $end = !empty($endInput) ? \Carbon\Carbon::parse($endInput) : $start;

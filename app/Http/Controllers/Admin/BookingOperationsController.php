@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Jobs\SyncBookingToGoogleServicesJob;
 use App\Models\Booking;
 use App\Models\Setting;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -31,6 +32,10 @@ class BookingOperationsController extends Controller
         }
         $booking->save();
 
+        if (in_array($booking->status, ['confirmed', 'completed'], true)) {
+            SyncBookingToGoogleServicesJob::dispatch($booking->fresh(['package', 'addons']));
+        }
+
         if ($request->wantsJson()) {
             return response()->json([
                 'success'       => true,
@@ -57,6 +62,10 @@ class BookingOperationsController extends Controller
         ]);
 
         $booking->update($validated);
+
+        if (in_array($booking->status, ['confirmed', 'completed'], true)) {
+            SyncBookingToGoogleServicesJob::dispatch($booking->fresh(['package', 'addons']));
+        }
 
         return redirect()->route('admin.bookings.index', ['booking_id' => $booking->id])
             ->with('success', "Operational details & crew SPK for #{$booking->invoice_number} updated successfully.");
