@@ -48,7 +48,11 @@
                                 Reservasi Dikonfirmasi
                             </h1>
                             <p style="margin: 0; font-size: 14px; line-height: 1.65; color: #374151;">
-                                Halo Kak <strong style="color: #111827;">{{ $booking->customer_name }}</strong>, pembayaran Anda telah kami verifikasi dan jadwal acara Anda resmi tercatat. Invoice resmi dalam format PDF sudah terlampir pada email ini.
+                                @if($isTempoUnpaid ?? false)
+                                    Halo Kak <strong style="color: #111827;">{{ $booking->customer_name }}</strong>, pesanan Anda dengan skema <strong>Tanpa DP / Tempo</strong> telah resmi terdaftar dan jadwal acara Anda sudah terkunci. Invoice resmi dalam format PDF sudah terlampir pada email ini.
+                                @else
+                                    Halo Kak <strong style="color: #111827;">{{ $booking->customer_name }}</strong>, pembayaran Anda telah kami verifikasi dan jadwal acara Anda resmi tercatat. Invoice resmi dalam format PDF sudah terlampir pada email ini.
+                                @endif
                             </p>
                         </td>
                     </tr>
@@ -103,7 +107,7 @@
                                     <td style="padding: 6px 0; color: #111827; text-align: right; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;">Rp {{ number_format((float) $booking->grand_total, 0, ',', '.') }}</td>
                                 </tr>
                                 <tr>
-                                    <td style="padding: 6px 0; color: #6B7280;">Pembayaran Diterima ({{ strtoupper((string) $booking->payment_type) }})</td>
+                                    <td style="padding: 6px 0; color: #6B7280;">Pembayaran Diterima ({{ ($isTempoUnpaid ?? false) ? 'TEMPO / TANPA DP' : strtoupper((string) $booking->payment_type) }})</td>
                                     <td style="padding: 6px 0; color: #111827; text-align: right; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;">Rp {{ number_format((float) $booking->amount_paid, 0, ',', '.') }}</td>
                                 </tr>
                                 <tr>

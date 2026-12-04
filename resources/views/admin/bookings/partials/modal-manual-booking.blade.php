@@ -13,7 +13,7 @@
          x-cloak>
 
         <div class="relative bg-white rounded-[28px] max-w-3xl w-full shadow-2xl border border-[#EDF2F0] my-4 flex flex-col max-h-[92vh] overflow-hidden"
-             @click.away="closeManualBookingModal()"
+             @click.away="handleManualBackdropClick()"
              x-transition:enter="transition ease-out duration-200 transform"
              x-transition:enter-start="opacity-0 scale-95 translate-y-2"
              x-transition:enter-end="opacity-100 scale-100 translate-y-0"
@@ -122,9 +122,20 @@
 
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 mb-1.5">{{ __('admin.manual_booking.customer_phone') }} <span class="text-rose-500">*</span></label>
-                                <input type="tel" name="customer_phone" x-model="manualBookingModal.customer_phone" required
-                                       placeholder="{{ __('admin.manual_booking.customer_phone_ph') }}"
+                                <input type="tel" inputmode="numeric" name="customer_phone"
+                                       :value="manualBookingModal.customer_phone"
+                                       @input="handleManualPhoneInput($event)"
+                                       required maxlength="20"
+                                       placeholder="0812-3456-7890"
+                                       class="w-full rounded-xl border border-[#E5ECE9] bg-[#F8FAFA] px-3.5 py-2.5 text-xs sm:text-sm font-mono text-slate-800 placeholder-slate-400 focus:border-brand-500 focus:bg-white focus:outline-none">
+                            </div>
+
+                            <div class="sm:col-span-2">
+                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">{{ __('admin.manual_booking.customer_email') }}</label>
+                                <input type="email" name="customer_email" x-model="manualBookingModal.customer_email" maxlength="100"
+                                       placeholder="{{ __('admin.manual_booking.customer_email_ph') }}"
                                        class="w-full rounded-xl border border-[#E5ECE9] bg-[#F8FAFA] px-3.5 py-2.5 text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:border-brand-500 focus:bg-white focus:outline-none">
+                                <p class="text-[10px] text-slate-400 mt-1">{{ __('admin.manual_booking.customer_email_hint') }}</p>
                             </div>
 
                             <div x-show="manualBookingModal.event_type === 'khitanan'" x-cloak class="sm:col-span-2">
@@ -148,13 +159,13 @@
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 mb-1.5">{{ __('admin.manual_booking.event_start') }} <span class="text-rose-500">*</span></label>
-                                <input type="date" name="event_date" x-model="manualBookingModal.event_date" @change="syncManualEndDate()" required
+                                <input type="date" name="event_date" x-model="manualBookingModal.event_date" :min="todayIso" @change="syncManualEndDate()" required
                                        class="w-full rounded-xl border border-[#E5ECE9] bg-[#F8FAFA] px-3.5 py-2.5 text-xs sm:text-sm text-slate-800 focus:border-brand-500 focus:bg-white focus:outline-none">
                             </div>
 
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 mb-1.5">{{ __('admin.manual_booking.event_end') }}</label>
-                                <input type="date" name="event_end_date" x-model="manualBookingModal.event_end_date" :min="manualBookingModal.event_date"
+                                <input type="date" name="event_end_date" x-model="manualBookingModal.event_end_date" :min="manualBookingModal.event_date || todayIso"
                                        class="w-full rounded-xl border border-[#E5ECE9] bg-[#F8FAFA] px-3.5 py-2.5 text-xs sm:text-sm text-slate-800 focus:border-brand-500 focus:bg-white focus:outline-none">
                             </div>
                         </div>
@@ -193,7 +204,7 @@
                             <div x-show="manualBookingModal.survey_requested" x-cloak class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                                 <div>
                                     <label class="block text-[11px] font-semibold text-slate-600 mb-1">{{ __('admin.manual_booking.survey_date') }}</label>
-                                    <input type="date" name="survey_date" x-model="manualBookingModal.survey_date" :max="manualBookingModal.event_date"
+                                    <input type="date" name="survey_date" x-model="manualBookingModal.survey_date" :min="todayIso" :max="manualBookingModal.event_date"
                                            class="w-full rounded-xl border border-[#E5ECE9] bg-white px-3 py-2 text-xs text-slate-800 focus:border-brand-500 focus:outline-none">
                                 </div>
 
@@ -240,52 +251,128 @@
                         <h4 class="text-[11px] font-bold uppercase tracking-wider text-brand-700">{{ __('admin.manual_booking.section_package') }}</h4>
 
                         <div x-show="manualBookingModal.event_type !== 'sewa_alat'" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                            <!-- Custom Rich Dropdown: Package Selection -->
-                            <div class="sm:col-span-2 relative" @click.away="if (manualBookingModal.openMenu === 'package') manualBookingModal.openMenu = null">
-                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">{{ __('admin.manual_booking.package_label') }} <span class="text-rose-500">*</span></label>
-                                <input type="hidden" name="package_id" :value="manualBookingModal.event_type === 'sewa_alat' ? '' : manualBookingModal.package_id" :disabled="manualBookingModal.event_type === 'sewa_alat'">
-                                <button type="button" @click="toggleManualMenu('package')"
-                                        :class="manualBookingModal.openMenu === 'package' ? 'border-brand-600 ring-2 ring-brand-600/15 bg-white' : 'border-[#E5ECE9] bg-[#F8FAFA] hover:border-brand-300'"
-                                        class="w-full px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm flex items-center justify-between gap-2 transition cursor-pointer text-left">
-                                    <div class="flex items-center gap-2 min-w-0">
-                                        <template x-if="selectedManualPackageObj">
-                                            <div class="flex items-center gap-2 min-w-0">
-                                                <span class="w-2 h-2 rounded-full bg-brand-600 shrink-0"></span>
-                                                <span class="font-bold text-slate-900 truncate" x-text="selectedManualPackageObj.name"></span>
-                                                <span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 text-[11px] font-mono font-bold shrink-0"
-                                                      x-text="selectedManualPackageObj.price_formatted"></span>
-                                            </div>
-                                        </template>
-                                        <template x-if="!selectedManualPackageObj">
-                                            <span class="text-slate-400 font-medium">{{ __('admin.manual_booking.select_package_ph') }}</span>
+                            <!-- Package Mode Switcher: Catalog vs Custom / Vendor Package -->
+                            <div class="sm:col-span-2 space-y-2.5">
+                                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                    <label class="block text-xs font-semibold text-slate-700">
+                                        {{ __('admin.manual_booking.package_label') }} <span class="text-rose-500">*</span>
+                                    </label>
+                                    <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[#F4F7F6] border border-[#E5ECE9] sm:w-auto">
+                                        <button type="button"
+                                                @click="manualBookingModal.package_mode = 'catalog'; manualBookingModal.openMenu = null"
+                                                :class="manualBookingModal.package_mode === 'catalog' ? 'bg-brand-600 text-white shadow-xs font-bold' : 'text-slate-600 hover:text-slate-900 font-medium'"
+                                                class="px-3 py-1.5 rounded-lg text-[11px] transition cursor-pointer whitespace-nowrap">
+                                            {{ __('admin.manual_booking.pkg_mode_catalog') }}
+                                        </button>
+                                        <button type="button"
+                                                @click="manualBookingModal.package_mode = 'custom'; manualBookingModal.openMenu = null"
+                                                :class="manualBookingModal.package_mode === 'custom' ? 'bg-brand-600 text-white shadow-xs font-bold' : 'text-slate-600 hover:text-slate-900 font-medium'"
+                                                class="px-3 py-1.5 rounded-lg text-[11px] transition cursor-pointer whitespace-nowrap">
+                                            {{ __('admin.manual_booking.pkg_mode_custom') }}
+                                        </button>
+                                    </div>
+                                </div>
+                                <input type="hidden" name="package_mode" :value="manualBookingModal.event_type === 'sewa_alat' ? 'catalog' : manualBookingModal.package_mode">
+
+                                <!-- MODE A: FROM CATALOG (Includes Public + Internal/Vendor Packages) -->
+                                <div x-show="manualBookingModal.package_mode === 'catalog'" class="relative" @click.away="if (manualBookingModal.openMenu === 'package') manualBookingModal.openMenu = null">
+                                    <input type="hidden" name="package_id"
+                                           :value="(manualBookingModal.event_type === 'sewa_alat' || manualBookingModal.package_mode === 'custom') ? '' : manualBookingModal.package_id"
+                                           :disabled="manualBookingModal.event_type === 'sewa_alat' || manualBookingModal.package_mode === 'custom'">
+                                    <button type="button" @click="toggleManualMenu('package')"
+                                            :class="manualBookingModal.openMenu === 'package' ? 'border-brand-600 ring-2 ring-brand-600/15 bg-white' : 'border-[#E5ECE9] bg-[#F8FAFA] hover:border-brand-300'"
+                                            class="w-full px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm flex items-center justify-between gap-2 transition cursor-pointer text-left">
+                                        <div class="flex items-center gap-2 min-w-0">
+                                            <template x-if="selectedManualPackageObj">
+                                                <div class="flex items-center gap-2 min-w-0">
+                                                    <span class="w-2 h-2 rounded-full shrink-0" :class="selectedManualPackageObj.is_public ? 'bg-brand-600' : 'bg-amber-500'"></span>
+                                                    <span class="font-bold text-slate-900 truncate" x-text="selectedManualPackageObj.name"></span>
+                                                    <span x-show="!selectedManualPackageObj.is_public"
+                                                          class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 text-[10px] font-bold shrink-0">{{ __('admin.services.internal_badge') }}</span>
+                                                    <span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 text-[11px] font-mono font-bold shrink-0"
+                                                          x-text="selectedManualPackageObj.price_formatted"></span>
+                                                </div>
+                                            </template>
+                                            <template x-if="!selectedManualPackageObj">
+                                                <span class="text-slate-400 font-medium">{{ __('admin.manual_booking.select_package_ph') }}</span>
+                                            </template>
+                                        </div>
+                                        <svg class="w-4 h-4 text-slate-400 shrink-0 transition-transform duration-200"
+                                             :class="manualBookingModal.openMenu === 'package' ? 'rotate-180 text-brand-600' : ''"
+                                             fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M19 9l-7 7-7-7"/>
+                                        </svg>
+                                    </button>
+                                    <div x-show="manualBookingModal.openMenu === 'package'" x-cloak
+                                         x-transition:enter="transition ease-out duration-150"
+                                         x-transition:enter-start="opacity-0 translate-y-1 scale-98"
+                                         x-transition:enter-end="opacity-100 translate-y-0 scale-100"
+                                         class="absolute left-0 right-0 top-full mt-1.5 bg-white rounded-2xl shadow-xl border border-[#EAF0EE] p-1.5 z-50 max-h-60 overflow-y-auto space-y-1">
+                                        <template x-for="pkg in activeManualPackages" :key="pkg.id">
+                                            <button type="button"
+                                                    @click="manualBookingModal.package_id = String(pkg.id); manualBookingModal.openMenu = null"
+                                                    :class="String(manualBookingModal.package_id) === String(pkg.id) ? 'bg-brand-50 text-brand-800 border-brand-200' : 'bg-white hover:bg-[#F6F8F7] text-slate-800 border-transparent'"
+                                                    class="w-full text-left px-3 py-2.5 rounded-xl border transition flex items-center justify-between gap-2 cursor-pointer">
+                                                <div class="min-w-0">
+                                                    <div class="flex items-center gap-1.5">
+                                                        <p class="text-xs font-bold truncate" x-text="pkg.name"></p>
+                                                        <span x-show="!pkg.is_public"
+                                                              class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 text-[9px] font-bold shrink-0">{{ __('admin.services.internal_badge') }}</span>
+                                                    </div>
+                                                    <p class="text-[10px] text-slate-500 truncate mt-0.5" x-text="pkg.description"></p>
+                                                </div>
+                                                <div class="flex items-center gap-2 shrink-0">
+                                                    <span class="text-xs font-mono font-bold text-emerald-700" x-text="pkg.price_formatted"></span>
+                                                    <span x-show="String(manualBookingModal.package_id) === String(pkg.id)" class="text-brand-600 font-bold text-xs">✓</span>
+                                                </div>
+                                            </button>
                                         </template>
                                     </div>
-                                    <svg class="w-4 h-4 text-slate-400 shrink-0 transition-transform duration-200"
-                                         :class="manualBookingModal.openMenu === 'package' ? 'rotate-180 text-brand-600' : ''"
-                                         fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M19 9l-7 7-7-7"/>
-                                    </svg>
-                                </button>
-                                <div x-show="manualBookingModal.openMenu === 'package'" x-cloak
-                                     x-transition:enter="transition ease-out duration-150"
-                                     x-transition:enter-start="opacity-0 translate-y-1 scale-98"
-                                     x-transition:enter-end="opacity-100 translate-y-0 scale-100"
-                                     class="absolute left-0 right-0 top-full mt-1.5 bg-white rounded-2xl shadow-xl border border-[#EAF0EE] p-1.5 z-50 max-h-60 overflow-y-auto space-y-1">
-                                    <template x-for="pkg in activeManualPackages" :key="pkg.id">
-                                        <button type="button"
-                                                @click="manualBookingModal.package_id = String(pkg.id); manualBookingModal.openMenu = null"
-                                                :class="String(manualBookingModal.package_id) === String(pkg.id) ? 'bg-brand-50 text-brand-800 border-brand-200' : 'bg-white hover:bg-[#F6F8F7] text-slate-800 border-transparent'"
-                                                class="w-full text-left px-3 py-2.5 rounded-xl border transition flex items-center justify-between gap-2 cursor-pointer">
-                                            <div class="min-w-0">
-                                                <p class="text-xs font-bold truncate" x-text="pkg.name"></p>
-                                                <p class="text-[10px] text-slate-500 truncate mt-0.5" x-text="pkg.description"></p>
+                                </div>
+
+                                <!-- MODE B: CUSTOM / VENDOR PACKAGE (One-Off Name, Deal Price & Specs) -->
+                                <div x-show="manualBookingModal.package_mode === 'custom'" x-cloak
+                                     class="p-3.5 rounded-2xl bg-[#F8FAFA] border border-[#E5ECE9] space-y-3">
+                                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                                        <div class="sm:col-span-7">
+                                            <label class="block text-xs font-semibold text-slate-700 mb-1">
+                                                {{ __('admin.manual_booking.custom_pkg_name') }} <span class="text-rose-500">*</span>
+                                            </label>
+                                            <input type="text" name="custom_package_name"
+                                                   :disabled="manualBookingModal.event_type === 'sewa_alat' || manualBookingModal.package_mode !== 'custom'"
+                                                   x-model="manualBookingModal.custom_package_name" maxlength="150"
+                                                   placeholder="{{ __('admin.manual_booking.custom_pkg_name_ph') }}"
+                                                   class="w-full h-10 rounded-xl border border-[#E5ECE9] bg-white px-3 text-xs sm:text-sm font-medium text-slate-900 placeholder-slate-400 focus:border-brand-500 focus:outline-none">
+                                        </div>
+                                        <div class="sm:col-span-5">
+                                            <label class="block text-xs font-semibold text-slate-700 mb-1">
+                                                {{ __('admin.manual_booking.custom_pkg_price') }} <span class="text-rose-500">*</span>
+                                            </label>
+                                            <div class="relative">
+                                                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400 select-none pointer-events-none">Rp</span>
+                                                <input type="hidden" name="custom_package_price"
+                                                       :disabled="manualBookingModal.event_type === 'sewa_alat' || manualBookingModal.package_mode !== 'custom'"
+                                                       :value="manualBookingModal.custom_package_price">
+                                                <input type="text" inputmode="numeric"
+                                                       :disabled="manualBookingModal.event_type === 'sewa_alat' || manualBookingModal.package_mode !== 'custom'"
+                                                       :value="manualBookingModal.custom_package_price_display"
+                                                       @input="formatManualMoney('custom_package_price', 'custom_package_price_display', $event)"
+                                                       placeholder="5.500.000"
+                                                       class="w-full h-10 rounded-xl border border-[#E5ECE9] bg-white pl-9 pr-3 text-xs sm:text-sm font-mono font-bold text-slate-900 placeholder-slate-400 focus:border-brand-500 focus:outline-none">
                                             </div>
-                                            <div class="flex items-center gap-2 shrink-0">
-                                                <span class="text-xs font-mono font-bold text-emerald-700" x-text="pkg.price_formatted"></span>
-                                                <span x-show="String(manualBookingModal.package_id) === String(pkg.id)" class="text-brand-600 font-bold text-xs">✓</span>
-                                            </div>
-                                        </button>
-                                    </template>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-700 mb-1">
+                                            {{ __('admin.manual_booking.custom_pkg_details') }}
+                                        </label>
+                                        <textarea name="custom_package_details" rows="2"
+                                                  :disabled="manualBookingModal.event_type === 'sewa_alat' || manualBookingModal.package_mode !== 'custom'"
+                                                  x-model="manualBookingModal.custom_package_details" maxlength="2000"
+                                                  placeholder="{{ __('admin.manual_booking.custom_pkg_details_ph') }}"
+                                                  class="w-full rounded-xl border border-[#E5ECE9] bg-white px-3 py-2 text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:border-brand-500 focus:outline-none"></textarea>
+                                        <p class="text-[10px] text-slate-400 mt-1">{{ __('admin.manual_booking.custom_pkg_hint') }}</p>
+                                    </div>
                                 </div>
                             </div>
 
@@ -415,7 +502,7 @@
                     <div class="space-y-3.5 pt-4 border-t border-[#EFF4F2]">
                         <h4 class="text-[11px] font-bold uppercase tracking-wider text-brand-700">{{ __('admin.manual_booking.section_payment') }}</h4>
 
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 mb-1.5">{{ __('admin.manual_booking.transport_fee') }}</label>
                                 <input type="hidden" name="transport_fee" :value="manualBookingModal.transport_fee">
@@ -426,6 +513,17 @@
                             </div>
 
                             <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">{{ __('admin.manual_booking.vendor_discount_pct') }}</label>
+                                <div class="relative">
+                                    <input type="number" step="0.5" min="0" max="100" name="discount_percent"
+                                           x-model.number="manualBookingModal.discount_percent"
+                                           placeholder="0"
+                                           class="w-full rounded-xl border border-[#E5ECE9] bg-[#F8FAFA] pl-3.5 pr-8 py-2.5 text-xs sm:text-sm font-mono font-semibold text-slate-800 placeholder-slate-400 focus:border-brand-500 focus:bg-white focus:outline-none">
+                                    <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400 pointer-events-none">%</span>
+                                </div>
+                            </div>
+
+                            <div>
                                 <label class="block text-xs font-semibold text-slate-700 mb-1.5">{{ __('admin.manual_booking.owner_discount') }}</label>
                                 <input type="hidden" name="owner_discount" :value="manualBookingModal.owner_discount">
                                 <input type="text" inputmode="numeric" :value="manualBookingModal.owner_discount_display"
@@ -433,6 +531,9 @@
                                        placeholder="0"
                                        class="w-full rounded-xl border border-[#E5ECE9] bg-[#F8FAFA] px-3.5 py-2.5 text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:border-brand-500 focus:bg-white focus:outline-none">
                             </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
 
                             <!-- Custom Dropdown: Payment Type (opens upward so footer never clips it) -->
                             <div class="relative" @click.away="if (manualBookingModal.openMenu === 'payment_type') manualBookingModal.openMenu = null">
@@ -441,7 +542,7 @@
                                 <button type="button" @click="toggleManualMenu('payment_type')"
                                         :class="manualBookingModal.openMenu === 'payment_type' ? 'border-brand-600 ring-2 ring-brand-600/15 bg-white' : 'border-[#E5ECE9] bg-[#F8FAFA] hover:border-brand-300'"
                                         class="w-full px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm text-slate-800 font-medium flex items-center justify-between gap-2 transition cursor-pointer text-left">
-                                    <span class="truncate" x-text="manualBookingModal.payment_type === 'lunas' ? '{{ __('admin.manual_booking.payment_lunas') }}' : '{{ __('admin.manual_booking.payment_dp') }}'"></span>
+                                    <span class="truncate" x-text="manualBookingModal.payment_type === 'lunas' ? '{{ __('admin.manual_booking.payment_lunas') }}' : (manualBookingModal.payment_type === 'tempo' ? '{{ __('admin.manual_booking.payment_tempo') }}' : '{{ __('admin.manual_booking.payment_dp') }}')"></span>
                                     <svg class="w-4 h-4 text-slate-400 shrink-0 transition-transform duration-200"
                                          :class="manualBookingModal.openMenu === 'payment_type' ? 'rotate-180 text-brand-600' : ''"
                                          fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -459,6 +560,12 @@
                                         <span>{{ __('admin.manual_booking.payment_dp') }}</span>
                                         <span x-show="manualBookingModal.payment_type === 'dp'" class="text-brand-600 font-bold">✓</span>
                                     </button>
+                                    <button type="button" @click="manualBookingModal.payment_type = 'tempo'; manualBookingModal.nominal_dp = 0; manualBookingModal.nominal_dp_display = ''; manualBookingModal.openMenu = null"
+                                            :class="manualBookingModal.payment_type === 'tempo' ? 'bg-amber-50 text-amber-800 font-semibold' : 'text-slate-700 hover:bg-[#F6F8F7]'"
+                                            class="w-full text-left px-4 py-2 text-xs transition flex items-center justify-between gap-2 cursor-pointer">
+                                        <span>{{ __('admin.manual_booking.payment_tempo') }}</span>
+                                        <span x-show="manualBookingModal.payment_type === 'tempo'" class="text-amber-600 font-bold">✓</span>
+                                    </button>
                                     <button type="button" @click="manualBookingModal.payment_type = 'lunas'; manualBookingModal.openMenu = null"
                                             :class="manualBookingModal.payment_type === 'lunas' ? 'bg-brand-50 text-brand-700 font-semibold' : 'text-slate-700 hover:bg-[#F6F8F7]'"
                                             class="w-full text-left px-4 py-2 text-xs transition flex items-center justify-between gap-2 cursor-pointer">
@@ -466,6 +573,9 @@
                                         <span x-show="manualBookingModal.payment_type === 'lunas'" class="text-brand-600 font-bold">✓</span>
                                     </button>
                                 </div>
+                                <p x-show="manualBookingModal.payment_type === 'tempo'" x-cloak class="text-[10px] text-amber-700 mt-1 font-medium">
+                                    {{ __('admin.manual_booking.payment_tempo_hint') }}
+                                </p>
                             </div>
 
                             <!-- Custom Dropdown: Initial Booking Status (opens upward) -->
@@ -522,7 +632,7 @@
                                 <p class="text-[10px] text-slate-400 mt-1">{{ __('admin.manual_booking.nominal_dp_hint') }}</p>
                             </div>
 
-                            <div :class="manualBookingModal.payment_type === 'lunas' ? 'sm:col-span-2' : ''">
+                            <div :class="manualBookingModal.payment_type !== 'dp' ? 'sm:col-span-2' : ''">
                                 <label class="block text-xs font-semibold text-slate-700 mb-1.5">{{ __('admin.manual_booking.payment_proof') }}</label>
                                 <input type="file" name="payment_proof" accept=".jpg,.jpeg,.png,.webp,.pdf"
                                        class="w-full rounded-xl border border-[#E5ECE9] bg-[#F8FAFA] px-3 py-2 text-xs text-slate-600 file:mr-2.5 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-brand-50 file:text-brand-700 hover:file:bg-brand-100">
@@ -552,15 +662,24 @@
                         </div>
                     </div>
 
-                    <div class="flex items-center justify-end gap-2.5">
-                        <button type="button" @click="closeManualBookingModal()"
-                                class="px-5 py-2.5 rounded-full border border-[#DCE5E2] text-slate-700 font-semibold text-xs hover:bg-slate-50 transition cursor-pointer">
-                            {{ __('admin.detail.cancel') }}
+                    <div class="flex items-center justify-between gap-2.5">
+                        <button type="button"
+                                x-show="hasManualBookingDraft"
+                                x-cloak
+                                @click="resetManualBookingDraft(true)"
+                                class="px-3.5 py-2 rounded-full text-rose-600 hover:bg-rose-50 font-semibold text-xs transition cursor-pointer">
+                            Reset
                         </button>
-                        <button type="submit"
-                                class="px-6 py-2.5 rounded-full bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs transition shadow-pill cursor-pointer active:scale-95">
-                            {{ __('admin.manual_booking.submit_btn') }}
-                        </button>
+                        <div class="flex items-center justify-end gap-2.5 ml-auto">
+                            <button type="button" @click="closeManualBookingModal()"
+                                    class="px-5 py-2.5 rounded-full border border-[#DCE5E2] text-slate-700 font-semibold text-xs hover:bg-slate-50 transition cursor-pointer">
+                                {{ __('admin.detail.cancel') }}
+                            </button>
+                            <button type="submit"
+                                    class="px-6 py-2.5 rounded-full bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs transition shadow-pill cursor-pointer active:scale-95">
+                                {{ __('admin.manual_booking.submit_btn') }}
+                            </button>
+                        </div>
                     </div>
                 </div>
             </form>

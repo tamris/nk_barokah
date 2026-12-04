@@ -75,8 +75,9 @@ class AdminDashboardService
         $allBookings = $bookingsQuery->get();
 
         $packages = Package::withCount('bookings')
-            ->where('slug', '!=', 'custom-alat-saja')
+            ->whereNotIn('slug', ['custom-alat-saja', 'custom-paket-vendor'])
             ->where('base_price', '>', 0)
+            ->orderByDesc('is_public')
             ->orderBy('base_price')
             ->get();
 
@@ -138,12 +139,12 @@ class AdminDashboardService
 
             if ($b->status === 'rejected') {
                 $invoiceStatus = 'Cancelled';
-            } elseif ($b->status === 'completed' || (float) $b->remaining_balance <= 0) {
+            } elseif ((float) $b->remaining_balance <= 0) {
                 $invoiceStatus = 'Paid';
             } elseif ($b->status === 'pending_verification') {
                 $invoiceStatus = 'Draft';
             } else {
-                $invoiceStatus = $eventDate->isPast() ? 'Overdue' : 'Sent';
+                $invoiceStatus = ($b->status === 'completed' || $eventDate->copy()->startOfDay()->lt($today)) ? 'Overdue' : 'Sent';
             }
 
             $isPdf = $b->payment_proof_path
@@ -215,6 +216,9 @@ class AdminDashboardService
                 'package_id'                         => $b->package_id,
                 'package_price'                      => (float) $b->package_price,
                 'package_price_formatted'            => 'Rp ' . number_format((float) $b->package_price, 0, ',', '.'),
+                'is_custom_package'                  => (bool) $b->is_custom_package,
+                'custom_package_details'             => (string) ($b->custom_package_details ?? ''),
+                'effective_package_description'      => $b->effective_package_description,
                 'addons'                             => $b->addons->map(fn ($a) => [
                     'id'            => $a->id,
                     'name'          => $a->addon_name,
@@ -232,6 +236,7 @@ class AdminDashboardService
                 'amount_paid_formatted'              => 'Rp ' . number_format((float) $b->amount_paid, 0, ',', '.'),
                 'remaining_formatted'                => 'Rp ' . number_format((float) $b->remaining_balance, 0, ',', '.'),
                 'payment_type'                       => strtoupper((string) $b->payment_type),
+                'is_tempo_unpaid'                    => $b->status !== 'rejected' && (float) $b->amount_paid <= 0 && (float) $b->remaining_balance > 0,
                 'raw_status'                         => $b->status,
                 'dp_forfeited'                       => (bool) $b->dp_forfeited,
                 'can_complete'                       => $b->status === 'confirmed' && $today->greaterThanOrEqualTo($eventEndDate->copy()->startOfDay()),
@@ -440,6 +445,7 @@ class AdminDashboardService
             'description'     => $p->description ?: 'Complete tent & event equipment rental package by NK Barokah Tenda.',
             'raw_description' => (string) ($p->description ?? ''),
             'is_active'       => (bool) $p->is_active,
+            'is_public'       => (bool) ($p->is_public ?? true),
             'booked_count'    => (int) $p->bookings_count,
             'toggle_url'      => route('admin.packages.toggle', $p->id),
         ])->values();
@@ -535,7 +541,7 @@ class AdminDashboardService
         })->count();
 
         $pendingCount = $allBookings->where('status', 'pending_verification')->count();
-        $outstandingBookings = $allBookings->filter(fn ($b) => in_array($b->status, ['pending_verification', 'confirmed']) && (float) $b->remaining_balance > 0);
+        $outstandingBookings = $allBookings->filter(fn ($b) => in_array($b->status, ['pending_verification', 'confirmed', 'completed'], true) && (float) $b->remaining_balance > 0);
         $totalCollected = (float) $allBookings->filter(function (Booking $b) {
             return in_array($b->status, ['confirmed', 'completed'], true)
                 || ($b->status === 'rejected' && (bool) $b->dp_forfeited);

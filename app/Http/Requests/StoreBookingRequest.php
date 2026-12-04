@@ -71,7 +71,16 @@ class StoreBookingRequest extends FormRequest
             ],
             'event_end_date' => ['nullable', 'date', 'after_or_equal:event_date'],
             'duration_days'  => ['nullable', 'integer', 'min:1', 'max:30'],
-            'package_id'     => ['required', 'exists:packages,id'],
+            'package_id'     => [
+                'required',
+                'exists:packages,id',
+                function ($attribute, $value, $fail) {
+                    $pkg = Package::find($value);
+                    if (!$pkg || !$pkg->is_active || !$pkg->is_public) {
+                        $fail('Paket yang dipilih tidak tersedia untuk pemesanan publik.');
+                    }
+                },
+            ],
             'addons'         => ['nullable', 'array'],
             'addons.*.id'    => ['required_with:addons', 'exists:addons,id'],
             'addons.*.qty'   => ['nullable', 'integer', 'min:0', 'max:1000'],

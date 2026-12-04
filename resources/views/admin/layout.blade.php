@@ -170,6 +170,11 @@
                         }
                         window.history.replaceState({}, '', url);
                     } catch (e) {}
+                },
+                clearTab() {
+                    try {
+                        sessionStorage.removeItem('admin_active_tab');
+                    } catch (e) {}
                 }
             });
 

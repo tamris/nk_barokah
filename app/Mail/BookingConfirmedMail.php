@@ -35,6 +35,7 @@ class BookingConfirmedMail extends Mailable
         $booking = $this->booking;
         $isSewaAlat = $booking->event_type === 'sewa_alat';
         $isPaid = (float) $booking->remaining_balance <= 0 || strtolower((string) $booking->payment_type) === 'lunas';
+        $isTempoUnpaid = !$isPaid && (float) $booking->amount_paid <= 0;
 
         $eventEndDate = $booking->event_end_date
             ? Carbon::parse($booking->event_end_date)
@@ -75,6 +76,7 @@ class BookingConfirmedMail extends Mailable
                 'booking'           => $booking,
                 'isSewaAlat'        => $isSewaAlat,
                 'isPaid'            => $isPaid,
+                'isTempoUnpaid'     => $isTempoUnpaid,
                 'setupDateLabel'    => $setupDateLabel,
                 'teardownDateLabel' => $teardownDateLabel,
                 'dueDateLabel'      => $dueDateLabel,

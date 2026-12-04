@@ -12,7 +12,7 @@
          @keydown.escape.window="cashFlowModal.categoryDropdownOpen ? (cashFlowModal.categoryDropdownOpen = false) : (cashFlowModal.bookingDropdownOpen ? (cashFlowModal.bookingDropdownOpen = false) : closeCashFlowModal())"
          x-cloak>
         <div class="relative bg-white rounded-t-[28px] sm:rounded-[28px] max-w-lg w-full max-h-[92dvh] flex flex-col overflow-hidden shadow-2xl border border-[#EDF2F0] transform transition-all"
-             @click.away="closeCashFlowModal()"
+             @click.away="if (!cashFlowModal.description.trim() && cashFlowModal.amount <= 0 && !cashFlowModal.notes.trim()) closeCashFlowModal()"
              x-transition:enter="transition ease-out duration-200 transform"
              x-transition:enter-start="opacity-0 translate-y-4 sm:scale-95 sm:translate-y-2"
              x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100"

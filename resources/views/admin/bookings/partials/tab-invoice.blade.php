@@ -205,11 +205,17 @@
                                                 'bg-slate-400': inv.invoiceStatus === 'Draft',
                                                 'bg-rose-500': inv.invoiceStatus === 'Overdue' || inv.invoiceStatus === 'Cancelled'
                                               }"></span>
-                                        <span x-text="inv.invoiceStatus"></span>
+                                        <span x-text="tInvoiceStatus(inv.invoiceStatus)"></span>
                                     </span>
                                 </td>
                                 <td class="py-4 px-6 whitespace-nowrap text-right" @click.stop>
                                     <div class="inline-flex items-center gap-1.5">
+                                        <button type="button"
+                                                x-show="(inv.raw_status === 'confirmed' || inv.raw_status === 'completed') && (inv.remaining_balance || 0) > 0"
+                                                @click="openPaymentModal(inv)"
+                                                class="px-3 py-1.5 rounded-full bg-brand-600 hover:bg-brand-700 text-[11px] font-semibold text-white transition cursor-pointer">
+                                            {{ __('admin.payment_modal.quick_pay_btn') }}
+                                        </button>
                                         <a :href="inv.receipt_url" target="_blank"
                                            class="px-3 py-1.5 rounded-full border border-[#E5ECE9] bg-white hover:bg-[#F6F8F7] text-[11px] font-semibold text-slate-600 transition">
                                             PDF

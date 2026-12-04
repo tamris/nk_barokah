@@ -194,7 +194,7 @@ class BookingConfirmationEmailTest extends TestCase
         Mail::assertSentCount(1);
     }
 
-    public function test_completing_unpaid_dp_booking_sends_settled_mail_and_no_email_skips_safely(): void
+    public function test_completing_unpaid_dp_booking_preserves_receivable_and_only_full_settle_sends_mail(): void
     {
         Mail::fake();
         Queue::fake();
@@ -202,10 +202,10 @@ class BookingConfirmationEmailTest extends TestCase
         $owner = User::where('role', User::ROLE_OWNER)->first();
         $package = Package::where('base_price', '>', 0)->first();
 
-        // Booking with email completed directly from DP -> sends settlement email
+        // Booking with email completed while still having unpaid balance -> preserves receivable & does NOT send settled mail yet
         $withEmail = Booking::create([
             'invoice_number'     => 'NKB/12/COMP01',
-            'customer_name'      => 'SELESAI LANGSUNG',
+            'customer_name'      => 'SELESAI BELUM LUNAS',
             'customer_phone'     => '081200001111',
             'customer_email'     => 'selesai@gmail.com',
             'event_date'         => now()->format('Y-m-d'),
@@ -241,13 +241,77 @@ class BookingConfirmationEmailTest extends TestCase
             'status'             => 'confirmed',
         ]);
 
+        // 1. Completing unpaid booking keeps remaining_balance = 4,000,000 and sends NO settled email
         $this->actingAs($owner)->post(route('admin.bookings.complete', $withEmail->id))
             ->assertSessionHas('success');
 
+        $withEmail->refresh();
+        $this->assertEquals('completed', $withEmail->status);
+        $this->assertEquals(1000000.0, (float) $withEmail->amount_paid);
+        $this->assertEquals(4000000.0, (float) $withEmail->remaining_balance);
+        Mail::assertNothingSent();
+
+        // 2. Settling no-email booking skips mail cleanly
         $this->actingAs($owner)->post(route('admin.bookings.settle', $noEmail->id))
+            ->assertSessionHas('success');
+        Mail::assertNothingSent();
+
+        // 3. Settling completed booking in full sends BookingSettledMail once
+        $this->actingAs($owner)->post(route('admin.bookings.settle', $withEmail->id))
             ->assertSessionHas('success');
 
         Mail::assertSent(BookingSettledMail::class, 1);
         Mail::assertSent(BookingSettledMail::class, fn ($m) => $m->hasTo('selesai@gmail.com'));
+    }
+
+    public function test_manual_booking_with_email_sends_confirmation_mail_when_confirmed_and_skips_when_pending(): void
+    {
+        Mail::fake();
+        Queue::fake();
+
+        $owner = User::where('role', User::ROLE_OWNER)->first();
+        $package = Package::where('base_price', '>', 0)->first();
+        $eventDate = now()->addDays(15)->toDateString();
+
+        // 1. Confirmed Tempo manual booking with email -> sends BookingConfirmedMail with Tempo wording & PDF
+        $this->actingAs($owner)->post(route('admin.bookings.store'), [
+            'event_type'     => 'pernikahan',
+            'customer_name'  => 'WO MELATI VENDOR',
+            'customer_phone' => '0813-9149-7365',
+            'customer_email' => 'wo.melati@example.com',
+            'event_date'     => $eventDate,
+            'event_end_date' => $eventDate,
+            'package_mode'   => 'catalog',
+            'package_id'     => $package->id,
+            'payment_type'   => 'tempo',
+            'status'         => 'confirmed',
+        ])->assertRedirect()->assertSessionHas('success');
+
+        Mail::assertSent(BookingConfirmedMail::class, function (BookingConfirmedMail $mail) {
+            $html = $mail->render();
+            $attachments = $mail->attachments();
+
+            return $mail->hasTo('wo.melati@example.com')
+                && str_contains($html, 'Tanpa DP / Tempo')
+                && str_contains($html, 'TEMPO / TANPA DP')
+                && count($attachments) === 1;
+        });
+
+        // 2. Pending verification manual booking with email -> does NOT send confirmation email yet
+        $this->actingAs($owner)->post(route('admin.bookings.store'), [
+            'event_type'     => 'pernikahan',
+            'customer_name'  => 'KLIEN PENDING MANUAL',
+            'customer_phone' => '0812-1111-2222',
+            'customer_email' => 'pending.manual@example.com',
+            'event_date'     => now()->addDays(20)->toDateString(),
+            'package_mode'   => 'catalog',
+            'package_id'     => $package->id,
+            'payment_type'   => 'dp',
+            'nominal_dp'     => '1.000.000',
+            'status'         => 'pending_verification',
+        ])->assertRedirect()->assertSessionHas('success');
+
+        Mail::assertSentCount(1);
+        Mail::assertNotSent(BookingConfirmedMail::class, fn ($m) => $m->hasTo('pending.manual@example.com'));
     }
 }

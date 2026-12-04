@@ -164,7 +164,7 @@ class CashFlowService
                 $isActive = $b->status !== 'rejected';
                 if ($isActive) {
                     $totalBilled += (float) $b->grand_total;
-                    if (in_array($b->status, ['pending_verification', 'confirmed'], true) && (float) $b->remaining_balance > 0) {
+                    if (in_array($b->status, ['pending_verification', 'confirmed', 'completed'], true) && (float) $b->remaining_balance > 0) {
                         $totalOutstanding += (float) $b->remaining_balance;
                     }
                 }
@@ -183,9 +183,11 @@ class CashFlowService
                     'dp_forfeited'      => (bool) $b->dp_forfeited,
                     'invoice_status'    => $b->status === 'rejected'
                         ? ($b->dp_forfeited ? 'Dibatalkan (DP Hangus)' : 'Dibatalkan')
-                        : (($b->status === 'completed' || (float) $b->remaining_balance <= 0)
+                        : ((float) $b->remaining_balance <= 0
                             ? 'Lunas'
-                            : ($b->status === 'pending_verification' ? 'Menunggu Verifikasi' : 'Belum Lunas')),
+                            : ($b->status === 'pending_verification'
+                                ? 'Menunggu Verifikasi'
+                                : (($b->status === 'completed' || $eventDate->copy()->startOfDay()->lt(Carbon::today())) ? 'Jatuh Tempo' : 'Belum Lunas'))),
                 ]);
             }
 
@@ -198,7 +200,7 @@ class CashFlowService
                 $clientIn += $amount;
 
                 $isForfeited = $b->status === 'rejected' && (bool) $b->dp_forfeited;
-                $isFullPaid = !$isForfeited && ((float) $b->remaining_balance <= 0 || $b->status === 'completed');
+                $isFullPaid = !$isForfeited && (float) $b->remaining_balance <= 0;
 
                 $rawTransactions->push([
                     'uid'               => 'booking-' . $b->id,

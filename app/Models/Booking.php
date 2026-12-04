@@ -15,6 +15,7 @@ class Booking extends Model
         'event_end_date'    => 'date',
         'duration_days'     => 'integer',
         'package_price'         => 'decimal:2',
+        'is_custom_package'     => 'boolean',
         'additional_day_charge' => 'decimal:2',
         'addon_total_price'     => 'decimal:2',
         'discount_amount'       => 'decimal:2',
@@ -75,6 +76,20 @@ class Booking extends Model
     }
 
     /**
+     * Deskripsi / rincian isi paket efektif: prioritaskan rincian custom vendor/owner,
+     * jika kosong fallback ke deskripsi paket dari master katalog.
+     */
+    public function getEffectivePackageDescriptionAttribute(): string
+    {
+        $custom = trim((string) ($this->custom_package_details ?? ''));
+        if ($custom !== '') {
+            return $custom;
+        }
+
+        return trim((string) ($this->package?->description ?? ''));
+    }
+
+    /**
      * Ukuran tenda efektif: prioritaskan ukuran custom/hasil survei,
      * jika kosong otomatis ambil ukuran standar tenda dari deskripsi paket.
      */
@@ -89,7 +104,7 @@ class Booking extends Model
             return $custom;
         }
 
-        $description = (string) ($this->package?->description ?? '');
+        $description = $this->effective_package_description;
         if ($description !== '' && preg_match('/\b(Tenda\s+[^,\.]+)/iu', $description, $matches)) {
             return trim($matches[1]);
         }
@@ -183,6 +198,20 @@ class Booking extends Model
 
         // Kasus 1: Pesanan Selesai (Completed)
         if ($this->status === 'completed') {
+            if ((float) $this->remaining_balance > 0) {
+                return "Halo Kak *{$this->customer_name}*, salam hangat dari *{$brandName}*! ✨\n\n" .
+                    "Terima kasih banyak telah mempercayakan {$orderSubject} pada *{$dateFormatted}* kepada kami. Alhamdulillah acara telah selesai dilaksanakan dengan lancar.\n\n" .
+                    "📋 *Rincian Tagihan Pelunasan:*\n" .
+                    "• No. Invoice: *#{$this->invoice_number}*\n" .
+                    "• {$packageLabel}: *{$this->package_name}*\n" .
+                    "• Total Tagihan: *{$grandTotalFormatted}*\n" .
+                    "• Sudah Dibayar: *{$paidFormatted}*\n" .
+                    "• Sisa Tagihan Pelunasan: *{$remainingFormatted}*\n\n" .
+                    "📄 *Invoice Resmi:*\n" .
+                    "{$receiptUrl}\n\n" .
+                    "Mohon bantuannya untuk penyelesaian sisa pelunasan tagihan tersebut ya Kak. Terima kasih banyak atas kerja samanya! 🙏";
+            }
+
             $closingCompleted = match ($eventType) {
                 'pernikahan' => "Keluarga besar {$brandName} mengucapkan selamat menempuh hidup baru, semoga menjadi keluarga yang sakinah, mawaddah, warahmah. Terima kasih sebesar-besarnya telah mempercayakan kebutuhan tenda & perlengkapan acara kepada kami! 🙏",
                 'khitanan'   => "Semoga ananda menjadi anak yang sholeh, sehat, dan berbakti kepada orang tua. Terima kasih telah mempercayakan kebutuhan tenda & perlengkapan acara kepada {$brandName}! 🙏",
@@ -218,8 +247,26 @@ class Booking extends Model
                 "Terima kasih banyak atas kepercayaannya kepada {$brandName}. Jika ada koordinasi jadwal pengiriman atau pemasangan, silakan balas pesan ini! 🙏";
         }
 
-        // Kasus 3: Terkonfirmasi Down Payment (DP) - Ada Sisa Pelunasan
+        // Kasus 3: Terkonfirmasi - Tempo / Tanpa DP atau Down Payment (DP)
         if ($this->status === 'confirmed') {
+            if ((float) $this->amount_paid <= 0) {
+                return "Halo Kak *{$this->customer_name}*, salam hangat dari *{$brandName}*! ✨\n\n" .
+                    "Kami mengonfirmasi bahwa pesanan {$orderSubject} Anda dengan skema *Tanpa DP / Tempo* telah resmi terdaftar dan terkunci di jadwal kami.\n\n" .
+                    "📋 *Rincian Pesanan:*\n" .
+                    "• No. Invoice: *#{$this->invoice_number}*\n" .
+                    "• Jenis Layanan: *{$this->event_type_label}*\n" .
+                    "• {$packageLabel}: *{$this->package_name}*\n" .
+                    "• {$dateLabel}: *{$dateFormatted}*\n" .
+                    $surveyInfo .
+                    "• Total Tagihan: *{$grandTotalFormatted}*\n" .
+                    "• Status Pembayaran: *Belum Bayar / Tempo*\n" .
+                    "• Sisa Tagihan Pelunasan: *{$remainingFormatted}*\n\n" .
+                    "📄 *Invoice Resmi:*\n" .
+                    "Anda dapat melihat dan mengunduh invoice resmi melalui tautan berikut:\n" .
+                    "{$receiptUrl}\n\n" .
+                    "Terima kasih atas kepercayaannya kepada {$brandName}. Jika ada koordinasi persiapan pengiriman/pemasangan, silakan balas pesan ini! 🙏";
+            }
+
             return "Halo Kak *{$this->customer_name}*, salam hangat dari *{$brandName}*! ✨\n\n" .
                 "Kami mengonfirmasi bahwa pembayaran *Down Payment (DP)* untuk pesanan {$orderSubject} Anda telah berhasil kami verifikasi. Jadwal pesanan Anda telah resmi terdaftar dan terkunci di sistem kami.\n\n" .
                 "📋 *Rincian Pesanan:*\n" .

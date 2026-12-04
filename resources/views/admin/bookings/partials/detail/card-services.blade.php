@@ -237,10 +237,19 @@
                     </div>
 
                     <div class="p-4 rounded-2xl bg-[#F8FAFA] border border-[#EFF4F2] space-y-3 text-xs">
-                        <div class="flex items-center justify-between gap-3">
-                            <div>
-                                <p class="text-sm font-bold text-slate-900" x-text="activeDetail?.service"></p>
+                        <div class="flex items-start justify-between gap-3">
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <p class="text-sm font-bold text-slate-900" x-text="activeDetail?.service"></p>
+                                    <span x-show="activeDetail?.is_custom_package" x-cloak
+                                          class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200/70">
+                                        {{ __('admin.manual_booking.custom_badge') }}
+                                    </span>
+                                </div>
                                 <p class="text-[11px] text-slate-400" x-text="activeDetail?.event_type === 'sewa_alat' ? '{{ __('admin.detail.equipment_sub') }}' : '{{ __('admin.detail.core_package_sub') }}'"></p>
+                                <p x-show="activeDetail?.custom_package_details" x-cloak
+                                   class="text-[11px] text-slate-600 mt-1.5 leading-relaxed whitespace-pre-line"
+                                   x-text="activeDetail?.custom_package_details"></p>
                             </div>
                             <span class="text-sm font-bold text-slate-900 shrink-0" x-text="activeDetail?.package_price_formatted"></span>
                         </div>
@@ -386,7 +395,7 @@
                                 <span class="font-extrabold text-slate-900 text-sm" x-text="activeDetail?.grand_total_formatted"></span>
                             </div>
                             <div class="flex justify-between text-emerald-700">
-                                <span x-text="'{{ __('admin.detail.amount_paid') }} (' + (activeDetail?.payment_type || 'DP') + ')'"></span>
+                                <span x-text="'{{ __('admin.detail.amount_paid') }} (' + (activeDetail?.is_tempo_unpaid ? '{{ __('admin.manual_booking.payment_tempo') }}' : (activeDetail?.payment_type || 'DP')) + ')'"></span>
                                 <span class="font-bold" x-text="activeDetail?.amount_paid_formatted"></span>
                             </div>
                             <div class="flex justify-between" :class="(activeDetail?.remaining_balance || 0) > 0 ? 'text-rose-600 font-bold' : 'text-emerald-700 font-bold'">

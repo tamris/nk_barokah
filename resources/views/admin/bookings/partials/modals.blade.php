@@ -67,6 +67,112 @@
     </div>
 
     <!-- ================================================================== -->
+    <!-- RECORD PAYMENT / PARTIAL INSTALLMENT OR FULL SETTLEMENT MODAL      -->
+    <!-- ================================================================== -->
+    <div x-show="paymentModal.open"
+         x-transition:enter="transition ease-out duration-200"
+         x-transition:enter-start="opacity-0"
+         x-transition:enter-end="opacity-100"
+         x-transition:leave="transition ease-in duration-150"
+         x-transition:leave-start="opacity-100"
+         x-transition:leave-end="opacity-0"
+         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs"
+         @keydown.escape.window="closePaymentModal()"
+         x-cloak>
+        <div class="bg-white rounded-[28px] max-w-md w-full p-6 shadow-2xl border border-[#EAF0EE] space-y-4"
+             @click.away="closePaymentModal()"
+             x-transition:enter="transition ease-out duration-200 transform"
+             x-transition:enter-start="opacity-0 scale-95 translate-y-2"
+             x-transition:enter-end="opacity-100 scale-100 translate-y-0"
+             x-transition:leave="transition ease-in duration-150 transform"
+             x-transition:leave-start="opacity-100 scale-100 translate-y-0"
+             x-transition:leave-end="opacity-0 scale-95 translate-y-2">
+            <div class="flex items-start justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-10 h-10 rounded-2xl bg-brand-50 text-brand-600 border border-brand-100 flex items-center justify-center shrink-0">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/>
+                        </svg>
+                    </div>
+                    <div class="min-w-0">
+                        <h3 class="text-base font-bold text-slate-900">{{ __('admin.payment_modal.title') }}</h3>
+                        <p class="text-[11px] text-slate-500 truncate" x-text="'#' + paymentModal.code + ' · ' + paymentModal.customerName"></p>
+                    </div>
+                </div>
+                <button type="button" @click="closePaymentModal()"
+                        class="w-8 h-8 rounded-full bg-[#F4F7F6] hover:bg-[#EAEFEA] text-slate-500 flex items-center justify-center transition cursor-pointer shrink-0">✕</button>
+            </div>
+
+            <!-- Financial Snapshot -->
+            <div class="grid grid-cols-3 gap-2 p-3 rounded-2xl bg-[#F6F8F7] border border-[#E8EFED] text-[11px]">
+                <div>
+                    <p class="text-slate-400 font-medium">{{ __('admin.detail.grand_total') }}</p>
+                    <p class="font-bold font-mono text-slate-800 mt-0.5" x-text="formatRupiah(paymentModal.grandTotal)"></p>
+                </div>
+                <div>
+                    <p class="text-slate-400 font-medium">{{ __('admin.detail.amount_paid') }}</p>
+                    <p class="font-bold font-mono text-emerald-700 mt-0.5" x-text="formatRupiah(paymentModal.amountPaid)"></p>
+                </div>
+                <div class="text-right">
+                    <p class="text-slate-400 font-medium">{{ __('admin.detail.remaining_balance') }}</p>
+                    <p class="font-bold font-mono text-amber-700 mt-0.5" x-text="formatRupiah(paymentModal.remainingBalance)"></p>
+                </div>
+            </div>
+
+            <form :action="paymentModal.actionUrl" method="POST" @submit="validatePaymentModalSubmit($event)" class="space-y-4">
+                @csrf
+                <div>
+                    <div class="flex items-center justify-between gap-2 mb-1.5">
+                        <label class="block text-xs font-bold text-slate-700">{{ __('admin.payment_modal.amount_label') }} <span class="text-rose-500">*</span></label>
+                        <button type="button"
+                                x-show="!paymentModalIsFull"
+                                @click="setPaymentModalFull()"
+                                class="text-[11px] font-bold text-brand-700 hover:underline cursor-pointer">
+                            {{ __('admin.payment_modal.fill_full_btn') }}
+                        </button>
+                    </div>
+                    <div class="relative">
+                        <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400 select-none pointer-events-none">Rp</span>
+                        <input type="hidden" name="payment_amount" :value="paymentModal.paymentAmount">
+                        <input type="text"
+                               inputmode="numeric"
+                               :value="paymentModal.paymentDisplay"
+                               @input="formatPaymentModalInput($event)"
+                               placeholder="0"
+                               required
+                               class="w-full pl-10 pr-4 py-2.5 rounded-2xl border border-[#E2EAE7] bg-[#FBFDFD] text-slate-900 font-mono text-sm font-bold focus:outline-none focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-500/20 transition">
+                    </div>
+                    <p class="text-[10px] text-slate-400 mt-1">{{ __('admin.payment_modal.amount_hint') }}</p>
+                    <p x-show="paymentModal.formError" x-cloak class="text-[11px] text-rose-600 font-semibold mt-1" x-text="paymentModal.formError"></p>
+                </div>
+
+                <!-- Live Outcome Preview -->
+                <div class="p-3 rounded-2xl border text-xs leading-relaxed"
+                     :class="paymentModalIsFull ? 'bg-[#E6F6EF] border-emerald-200 text-emerald-800' : 'bg-amber-50 border-amber-200 text-amber-800'">
+                    <template x-if="paymentModalIsFull">
+                        <p class="font-semibold">{{ __('admin.payment_modal.preview_full') }}</p>
+                    </template>
+                    <template x-if="!paymentModalIsFull">
+                        <p class="font-semibold"
+                           x-text="'{{ __('admin.payment_modal.preview_partial', ['remaining' => '__REM__']) }}'.replace('__REM__', formatRupiah(paymentModalNewRemaining))"></p>
+                    </template>
+                </div>
+
+                <div class="flex items-center gap-2.5 pt-1">
+                    <button type="button" @click="closePaymentModal()"
+                            class="flex-1 py-2.5 px-4 rounded-full border border-[#DCE5E2] text-slate-700 font-semibold text-xs hover:bg-slate-50 transition cursor-pointer">
+                        {{ __('admin.detail.cancel') }}
+                    </button>
+                    <button type="submit"
+                            class="flex-1 py-2.5 px-4 rounded-full bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs transition shadow-pill cursor-pointer active:scale-95">
+                        <span x-text="paymentModalIsFull ? '{{ __('admin.payment_modal.submit_full') }}' : '{{ __('admin.payment_modal.submit_partial') }}'"></span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ================================================================== -->
     <!-- MODAL: ADD / EDIT WEDDING PACKAGE                                  -->
     <!-- ================================================================== -->
     <div x-show="packageModal.open"
@@ -146,6 +252,26 @@
                               placeholder="Describe tent sizes, chairs, tables, decorations, lighting, stage, etc."
                               class="w-full px-4 py-2.5 rounded-2xl border border-[#E2EAE7] bg-[#FBFDFD] text-slate-900 placeholder:text-slate-400 text-xs sm:text-sm font-medium focus:outline-none focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-500/20 transition resize-none"></textarea>
                     <p class="text-[11px] text-slate-400 mt-1">Displayed to clients and staff during booking review.</p>
+                </div>
+
+                <!-- Visibility Toggle: Public vs Internal / Vendor Only -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">{{ __('admin.services.visibility_label') }}</label>
+                    <input type="hidden" name="is_public" :value="packageModal.is_public ? 1 : 0">
+                    <div class="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-[#F4F7F6] border border-[#E5ECE9]">
+                        <button type="button" @click="packageModal.is_public = true"
+                                :class="packageModal.is_public ? 'bg-brand-600 text-white shadow-xs font-bold' : 'text-slate-600 hover:text-slate-900 font-medium'"
+                                class="py-2 px-3 rounded-xl text-xs transition cursor-pointer">
+                            {{ __('admin.services.visibility_public') }}
+                        </button>
+                        <button type="button" @click="packageModal.is_public = false"
+                                :class="!packageModal.is_public ? 'bg-amber-600 text-white shadow-xs font-bold' : 'text-slate-600 hover:text-slate-900 font-medium'"
+                                class="py-2 px-3 rounded-xl text-xs transition cursor-pointer">
+                            {{ __('admin.services.visibility_internal') }}
+                        </button>
+                    </div>
+                    <p class="text-[11px] text-slate-400 mt-1"
+                       x-text="packageModal.is_public ? '{{ __('admin.services.visibility_public_hint') }}' : '{{ __('admin.services.visibility_internal_hint') }}'"></p>
                 </div>
 
                 <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-[#EFF4F2]">

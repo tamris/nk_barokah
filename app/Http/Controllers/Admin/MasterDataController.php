@@ -26,10 +26,12 @@ class MasterDataController extends Controller
             'name'        => ['required', 'string', 'max:100'],
             'base_price'  => ['required', 'numeric', 'min:0'],
             'description' => ['nullable', 'string'],
+            'is_public'   => ['nullable', 'boolean'],
         ]);
 
         $validated['slug'] = Str::slug($validated['name']) . '-' . Str::random(4);
         $validated['is_active'] = true;
+        $validated['is_public'] = $request->has('is_public') ? $request->boolean('is_public') : true;
 
         Package::create($validated);
 
@@ -50,7 +52,12 @@ class MasterDataController extends Controller
             'name'        => ['required', 'string', 'max:100'],
             'base_price'  => ['required', 'numeric', 'min:0'],
             'description' => ['nullable', 'string'],
+            'is_public'   => ['nullable', 'boolean'],
         ]);
+
+        if ($request->has('is_public')) {
+            $validated['is_public'] = $request->boolean('is_public');
+        }
 
         $package->update($validated);
 

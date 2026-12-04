@@ -419,7 +419,10 @@
 
         $isSewaAlat = $booking->event_type === 'sewa_alat' || (float) $booking->package_price <= 0;
         $isCancelled = $booking->status === 'rejected';
-        $isPaid = !$isCancelled && ($booking->status === 'completed' || ($booking->status === 'confirmed' && (float) $booking->remaining_balance <= 0));
+        $isPaid = !$isCancelled && in_array($booking->status, ['confirmed', 'completed'], true) && (float) $booking->remaining_balance <= 0;
+        $dueDateObj = $eventEnd->copy()->addDay()->startOfDay();
+        $isOverdue = !$isCancelled && !$isPaid && in_array($booking->status, ['confirmed', 'completed'], true) && \Carbon\Carbon::today()->gt($dueDateObj);
+        $isTempoUnpaid = !$isCancelled && !$isPaid && in_array($booking->status, ['confirmed', 'completed'], true) && (float) $booking->amount_paid <= 0;
 
         // Merge identical add-ons (same name + unit price) into single crisp rows
         $groupedAddons = $booking->addons
@@ -470,7 +473,11 @@
                             <span class="status-pill status-pill-cancelled">&bull; {{ $booking->dp_forfeited ? 'DIBATALKAN (DP HANGUS)' : 'DIBATALKAN' }}</span>
                         @elseif($isPaid)
                             <span class="status-pill status-pill-paid">&bull; LUNAS (100% TERBAYAR)</span>
-                        @elseif($booking->status === 'confirmed')
+                        @elseif($isOverdue)
+                            <span class="status-pill status-pill-cancelled">&bull; JATUH TEMPO</span>
+                        @elseif($isTempoUnpaid)
+                            <span class="status-pill status-pill-pending">&bull; BELUM BAYAR / TEMPO</span>
+                        @elseif(in_array($booking->status, ['confirmed', 'completed'], true))
                             <span class="status-pill status-pill-dp">&bull; DP TERKONFIRMASI</span>
                         @else
                             <span class="status-pill status-pill-pending">&bull; MENUNGGU VERIFIKASI</span>
@@ -577,7 +584,7 @@
                     <td>
                         <div class="item-name">{{ $booking->package_name }}</div>
                         @php
-                            $pkgDesc = trim((string) ($booking->package?->description ?? ''));
+                            $pkgDesc = $booking->effective_package_description;
                             $tentSpecs = array_filter([
                                 $booking->effective_tent_size ? 'Ukuran: ' . $booking->effective_tent_size : null,
                                 ($booking->tent_color_theme && $booking->tent_color_theme !== '-') ? 'Tema Kain: ' . $booking->tent_color_theme : null,
@@ -732,7 +739,7 @@
 
                         <!-- Nominal Diterima -->
                         <tr>
-                            <td class="summary-lbl" style="padding-top: 6px;">Pembayaran Diterima ({{ strtoupper($booking->payment_type) }}):</td>
+                            <td class="summary-lbl" style="padding-top: 6px;">Pembayaran Diterima ({{ $isTempoUnpaid ? 'TEMPO / TANPA DP' : strtoupper($booking->payment_type) }}):</td>
                             <td class="summary-val" style="padding-top: 6px; color: #045D56; font-weight: 700;">
                                 Rp {{ number_format($booking->amount_paid, 0, ',', '.') }}
                             </td>

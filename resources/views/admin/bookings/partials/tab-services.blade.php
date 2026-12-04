@@ -45,7 +45,13 @@
                 <div class="bg-white rounded-[28px] p-6 shadow-card border border-[#EDF2F0] flex flex-col justify-between space-y-5 hover:border-brand-300 transition">
                     <div class="space-y-4">
                         <div class="flex items-center justify-between gap-2">
-                            <span class="px-3 py-1 rounded-full text-[11px] font-bold bg-brand-50 text-brand-600" x-text="'Booked ' + pkg.booked_count + 'x'"></span>
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <span class="px-3 py-1 rounded-full text-[11px] font-bold bg-brand-50 text-brand-600" x-text="'Booked ' + pkg.booked_count + 'x'"></span>
+                                <span x-show="!pkg.is_public"
+                                      class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200/70">
+                                    {{ __('admin.services.internal_badge') }}
+                                </span>
+                            </div>
                             <form :action="pkg.toggle_url" method="POST">
                                 @csrf
                                 @method('PATCH')

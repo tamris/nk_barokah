@@ -154,18 +154,10 @@
                         </button>
                     </template>
 
-                    <template x-if="activeDetail?.raw_status === 'confirmed' && (activeDetail?.remaining_balance || 0) > 0">
+                    <template x-if="(activeDetail?.raw_status === 'confirmed' || activeDetail?.raw_status === 'completed') && (activeDetail?.remaining_balance || 0) > 0">
                         <button type="button"
-                                @click="triggerConfirm(
-                                    'Record Full Settlement',
-                                    'Are you sure you want to record full settlement of ' + activeDetail.remaining_formatted + ' for ' + activeDetail.name + '?',
-                                    'Please ensure the remaining balance has cleared in your bank account. Invoice status will update to PAID (100%).',
-                                    activeDetail.settle_url,
-                                    'Yes, Mark as Paid',
-                                    'bg-emerald-600 hover:bg-emerald-700 text-white',
-                                    'check'
-                                )"
-                                class="w-full py-2.5 px-4 rounded-full bg-[#E6F6EF] hover:bg-[#D5F0E4] text-emerald-700 text-xs font-semibold transition">
+                                @click="openPaymentModal(activeDetail)"
+                                class="w-full py-2.5 px-4 rounded-full bg-[#E6F6EF] hover:bg-[#D5F0E4] text-emerald-700 text-xs font-semibold transition cursor-pointer">
                             ✓ {{ __('admin.detail.record_settlement') }}
                         </button>
                     </template>
@@ -173,15 +165,17 @@
                     <template x-if="activeDetail?.raw_status === 'confirmed' && activeDetail?.can_complete">
                         <button type="button"
                                 @click="triggerConfirm(
-                                    'Mark Event as Complete',
-                                    'Confirm that all event series for ' + activeDetail.name + ' have been successfully completed?',
-                                    'Booking status will change to Complete and payment will be automatically recorded as PAID 100%.',
+                                    '{{ __('admin.detail.mark_complete') }}',
+                                    '{{ __('admin.detail.complete_confirm_question', ['name' => '__NAME__']) }}'.replace('__NAME__', activeDetail.name),
+                                    (activeDetail?.remaining_balance || 0) > 0
+                                        ? '{{ __('admin.detail.complete_confirm_unpaid_note', ['amount' => '__AMOUNT__']) }}'.replace('__AMOUNT__', activeDetail.remaining_formatted)
+                                        : '{{ __('admin.detail.complete_confirm_paid_note') }}',
                                     activeDetail.complete_url,
-                                    'Yes, Mark Complete',
+                                    '{{ __('admin.detail.complete_confirm_btn') }}',
                                     'bg-slate-900 hover:bg-slate-800 text-white',
                                     'check'
                                 )"
-                                class="w-full py-2.5 px-4 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">
+                                class="w-full py-2.5 px-4 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition cursor-pointer">
                             {{ __('admin.detail.mark_complete') }}
                         </button>
                     </template>

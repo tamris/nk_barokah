@@ -76,9 +76,9 @@ class AdminNotificationService
                 ];
             });
 
-        // 1b. Tagihan Pelunasan Jatuh Tempo H-7 (Status confirmed, ada sisa saldo, acara <= H+7)
+        // 1b. Tagihan Pelunasan Jatuh Tempo H-7 (Status confirmed/completed, ada sisa saldo, acara <= H+7)
         $sevenDaysLimit = $today->copy()->addDays(7)->toDateString();
-        $dueSettlements = Booking::where('status', 'confirmed')
+        $dueSettlements = Booking::whereIn('status', ['confirmed', 'completed'])
             ->where('remaining_balance', '>', 0)
             ->whereDate('event_date', '<=', $sevenDaysLimit)
             ->whereDate('event_date', '>=', $today->toDateString())
@@ -125,8 +125,56 @@ class AdminNotificationService
                 ];
             });
 
-        // Gabungkan seluruh item butuh tindakan
-        $actionRequired = $verifications->concat($dueSettlements);
+        // 1c. Tagihan Lewat Jatuh Tempo / Piutang Ngaret (confirmed atau completed, sisa > 0, acara sudah lewat)
+        $overdueSettlements = Booking::whereIn('status', ['confirmed', 'completed'])
+            ->where('remaining_balance', '>', 0)
+            ->whereRaw('COALESCE(event_end_date, event_date) < ?', [$today->toDateString()])
+            ->orderBy('event_date', 'asc')
+            ->take(10)
+            ->get()
+            ->map(function ($b) use ($today) {
+                $eventEndDate = Carbon::parse($b->event_end_date ?: $b->event_date)->startOfDay();
+                $overdueDays = max(1, (int) $eventEndDate->diffInDays($today));
+                $remainingFmt = 'Rp ' . number_format((float) $b->remaining_balance, 0, ',', '.');
+                $receiptUrl = route('booking.receipt', $b->invoice_number);
+
+                $eventLabel = $b->event_type === 'sewa_alat'
+                    ? 'sewa alat & perlengkapan'
+                    : strtolower($b->event_type_label ?? 'acara');
+                $waMsg = urlencode(
+                    "Halo Kak {$b->customer_name}, salam hangat dari NK Barokah Tenda! ✨\n\n" .
+                    "Mengingatkan dengan hormat terkait tagihan {$eventLabel} (#{$b->invoice_number}) pada *{$b->formatted_event_date}* yang telah selesai dilaksanakan (H+{$overdueDays}).\n" .
+                    "Saat ini masih tercatat sisa pelunasan sebesar *{$remainingFmt}*.\n\n" .
+                    "📄 Invoice Resmi: {$receiptUrl}\n\n" .
+                    "Mohon konfirmasinya untuk jadwal penyelesaian pelunasan ya Kak. Terima kasih banyak atas kerja samanya! 🙏"
+                );
+                $waUrl = "https://wa.me/{$b->formatted_phone}?text={$waMsg}";
+
+                return [
+                    'id'            => $b->id,
+                    'booking_id'    => $b->id,
+                    'type'          => 'overdue_settlement',
+                    'category'      => 'action_required',
+                    'badge_text'    => __('admin.notifications.overdue_settlement', ['days' => $overdueDays]),
+                    'badge_class'   => 'bg-rose-100 text-rose-800 border-rose-300/80',
+                    'dot_color'     => 'bg-rose-600',
+                    'invoice'       => $b->invoice_number,
+                    'customer_name' => $b->customer_name,
+                    'title'         => '#' . $b->invoice_number . ' · ' . $b->customer_name,
+                    'desc'          => __('admin.notifications.remaining_balance', ['amount' => $remainingFmt]),
+                    'meta'          => __('admin.notifications.schedule_meta', [
+                        'date' => $this->formatUiEventDate($b),
+                        'days' => __('admin.notifications.days_overdue', ['count' => $overdueDays]),
+                    ]),
+                    'url'           => route('admin.bookings.index', ['booking_id' => $b->id]),
+                    'action_label'  => __('admin.notifications.collect_wa'),
+                    'action_type'   => 'whatsapp',
+                    'action_url'    => $waUrl,
+                ];
+            });
+
+        // Gabungkan seluruh item butuh tindakan (Piutang Jatuh Tempo diprioritaskan paling atas)
+        $actionRequired = $overdueSettlements->concat($verifications)->concat($dueSettlements);
 
         // 2. KATEGORI: JADWAL OPERASIONAL LAPANGAN (FIELD OPERATIONS)
         // 2a. Request Survey Lokasi Lapangan (Status: requested/scheduled, survey_date dalam 7 hari)

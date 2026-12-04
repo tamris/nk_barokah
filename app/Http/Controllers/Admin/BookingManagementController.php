@@ -80,38 +80,68 @@ class BookingManagementController extends Controller
         return redirect()->route('admin.bookings.index', ['booking_id' => $booking->id]);
     }
 
+    private function resolveCustomVendorPackage(): Package
+    {
+        return Package::firstOrCreate(
+            ['slug' => 'custom-paket-vendor'],
+            [
+                'name'        => 'Paket Khusus / Custom',
+                'base_price'  => 0,
+                'description' => 'Paket custom khusus vendor atau kesepakatan langsung admin.',
+                'is_active'   => false,
+                'is_public'   => false,
+            ]
+        );
+    }
+
     public function store(Request $request): RedirectResponse
     {
+        foreach (['custom_package_price', 'transport_fee', 'owner_discount', 'nominal_dp'] as $moneyField) {
+            if ($request->filled($moneyField) && is_string($request->input($moneyField))) {
+                $raw = (string) $request->input($moneyField);
+                $clean = preg_match('/^\d+\.\d{2}$/', $raw)
+                    ? (float) $raw
+                    : (float) preg_replace('/[^\d]/', '', $raw);
+                $request->merge([$moneyField => $clean]);
+            }
+        }
+
         $validated = $request->validate([
-            'event_type'         => ['required', 'string', 'in:pernikahan,khitanan,tasyakuran,instansi,sewa_alat'],
-            'customer_name'      => ['required', 'string', 'max:150'],
-            'customer_phone'     => ['required', 'string', 'max:25'],
-            'customer_email'     => ['nullable', 'email', 'max:100'],
-            'child_name'         => ['nullable', 'string', 'max:150'],
-            'event_date'         => ['required', 'date'],
-            'event_end_date'     => ['nullable', 'date', 'after_or_equal:event_date'],
-            'package_id'         => ['nullable', 'integer', 'exists:packages,id'],
-            'addons'             => ['nullable', 'array'],
-            'addons.*.id'        => ['required_with:addons', 'integer', 'exists:addons,id'],
-            'addons.*.qty'       => ['required_with:addons', 'integer', 'min:1'],
-            'venue_address'      => ['nullable', 'string', 'max:500'],
-            'address_landmark'   => ['nullable', 'string', 'max:255'],
-            'tent_color_theme'   => ['nullable', 'string', 'max:100'],
-            'custom_tent_size'   => ['nullable', 'string', 'max:150'],
-            'job_source'         => ['nullable', 'string', 'max:100'],
-            'operational_notes'  => ['nullable', 'string', 'max:1000'],
-            'transport_fee'      => ['nullable', 'numeric', 'min:0'],
-            'owner_discount'     => ['nullable', 'numeric', 'min:0'],
-            'payment_type'       => ['required', 'string', 'in:dp,lunas'],
-            'nominal_dp'         => ['nullable', 'numeric', 'min:0'],
-            'status'             => ['required', 'string', 'in:confirmed,pending_verification'],
-            'survey_requested'   => ['nullable', 'boolean'],
-            'survey_date'        => ['nullable', 'date'],
-            'survey_time_slot'   => ['nullable', 'string', 'in:morning,afternoon,flexible'],
-            'payment_proof'      => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:5120'],
+            'event_type'             => ['required', 'string', 'in:pernikahan,khitanan,tasyakuran,instansi,sewa_alat'],
+            'customer_name'          => ['required', 'string', 'max:150'],
+            'customer_phone'         => ['required', 'string', 'max:25'],
+            'customer_email'         => ['nullable', 'email', 'max:100'],
+            'child_name'             => ['nullable', 'string', 'max:150'],
+            'event_date'             => ['required', 'date', 'after_or_equal:today'],
+            'event_end_date'         => ['nullable', 'date', 'after_or_equal:event_date'],
+            'package_mode'           => ['nullable', 'string', 'in:catalog,custom'],
+            'package_id'             => ['nullable', 'integer', 'exists:packages,id'],
+            'custom_package_name'    => ['nullable', 'string', 'max:150'],
+            'custom_package_price'   => ['nullable', 'numeric', 'min:0'],
+            'custom_package_details' => ['nullable', 'string', 'max:2000'],
+            'addons'                 => ['nullable', 'array'],
+            'addons.*.id'            => ['required_with:addons', 'integer', 'exists:addons,id'],
+            'addons.*.qty'           => ['required_with:addons', 'integer', 'min:1'],
+            'venue_address'          => ['nullable', 'string', 'max:500'],
+            'address_landmark'       => ['nullable', 'string', 'max:255'],
+            'tent_color_theme'       => ['nullable', 'string', 'max:100'],
+            'custom_tent_size'       => ['nullable', 'string', 'max:150'],
+            'job_source'             => ['nullable', 'string', 'max:100'],
+            'operational_notes'      => ['nullable', 'string', 'max:1000'],
+            'transport_fee'          => ['nullable', 'numeric', 'min:0'],
+            'discount_percent'       => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'owner_discount'         => ['nullable', 'numeric', 'min:0'],
+            'payment_type'           => ['required', 'string', 'in:dp,lunas,tempo'],
+            'nominal_dp'             => ['nullable', 'numeric', 'min:0'],
+            'status'                 => ['required', 'string', 'in:confirmed,pending_verification'],
+            'survey_requested'       => ['nullable', 'boolean'],
+            'survey_date'            => ['nullable', 'date'],
+            'survey_time_slot'       => ['nullable', 'string', 'in:morning,afternoon,flexible'],
+            'payment_proof'          => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:5120'],
         ]);
 
         $isSewaAlat = $validated['event_type'] === 'sewa_alat';
+        $isCustomPackage = !$isSewaAlat && (($validated['package_mode'] ?? 'catalog') === 'custom');
 
         if ($isSewaAlat) {
             $package = Package::where('slug', 'custom-alat-saja')
@@ -124,8 +154,28 @@ class BookingManagementController extends Controller
                     'base_price'  => 0,
                     'description' => 'Sewa alat pesta lepas tanpa konstruksi tenda.',
                     'is_active'   => true,
+                    'is_public'   => true,
                 ]);
             }
+            $effectivePackageName = $package->name;
+            $effectivePackagePrice = (float) $package->base_price;
+            $customPackageDetails = null;
+        } elseif ($isCustomPackage) {
+            $customName = trim((string) ($validated['custom_package_name'] ?? ''));
+            if ($customName === '') {
+                throw ValidationException::withMessages([
+                    'custom_package_name' => __('admin.manual_booking.custom_package_name_required'),
+                ]);
+            }
+            if (!isset($validated['custom_package_price']) || $validated['custom_package_price'] === '' || (float) $validated['custom_package_price'] < 0) {
+                throw ValidationException::withMessages([
+                    'custom_package_price' => __('admin.manual_booking.custom_package_price_required'),
+                ]);
+            }
+            $package = $this->resolveCustomVendorPackage();
+            $effectivePackageName = $customName;
+            $effectivePackagePrice = round((float) $validated['custom_package_price']);
+            $customPackageDetails = trim((string) ($validated['custom_package_details'] ?? '')) ?: null;
         } else {
             if (empty($validated['package_id'])) {
                 throw ValidationException::withMessages([
@@ -133,6 +183,9 @@ class BookingManagementController extends Controller
                 ]);
             }
             $package = Package::findOrFail($validated['package_id']);
+            $effectivePackageName = $package->name;
+            $effectivePackagePrice = (float) $package->base_price;
+            $customPackageDetails = null;
         }
 
         // Hitung Add-ons secara server-side
@@ -163,7 +216,18 @@ class BookingManagementController extends Controller
             ]);
         }
 
-        $booking = DB::transaction(function () use ($request, $validated, $package, $isSewaAlat, $addonsPayload, $addonTotalPrice) {
+        $booking = DB::transaction(function () use (
+            $request,
+            $validated,
+            $package,
+            $isSewaAlat,
+            $isCustomPackage,
+            $effectivePackageName,
+            $effectivePackagePrice,
+            $customPackageDetails,
+            $addonsPayload,
+            $addonTotalPrice
+        ) {
             $eventDate = $validated['event_date'];
             $eventEndDate = !empty($validated['event_end_date']) ? $validated['event_end_date'] : $eventDate;
             $start = Carbon::parse($eventDate)->startOfDay();
@@ -173,22 +237,28 @@ class BookingManagementController extends Controller
             $standardDays = (int) Setting::get('standard_package_max_days', 2);
             $extraDays = max(0, $durationDays - $standardDays);
             $extraDayChargeRate = Setting::getExtraDayChargeRateFloat();
-            $additionalDayCharge = $extraDays * $extraDayChargeRate * (float) $package->base_price;
+            $additionalDayCharge = round($extraDays * $extraDayChargeRate * $effectivePackagePrice);
 
             $transportFee = max(0.0, (float) ($validated['transport_fee'] ?? 0));
-            $grossTotal = (float) $package->base_price + $addonTotalPrice + $additionalDayCharge + $transportFee;
-            $ownerDiscount = min($grossTotal, max(0.0, (float) ($validated['owner_discount'] ?? 0)));
-            $grandTotal = max(0.0, $grossTotal - $ownerDiscount);
+            $grossTotal = $effectivePackagePrice + $addonTotalPrice + $additionalDayCharge + $transportFee;
+            $discountPercent = max(0.0, min(100.0, (float) ($validated['discount_percent'] ?? 0)));
+            $discountAmount = $discountPercent > 0 ? round(($discountPercent / 100) * $grossTotal) : 0.0;
+            $afterVendorDiscount = max(0.0, $grossTotal - $discountAmount);
+            $ownerDiscount = min($afterVendorDiscount, max(0.0, (float) ($validated['owner_discount'] ?? 0)));
+            $grandTotal = max(0.0, $afterVendorDiscount - $ownerDiscount);
 
             if ($validated['payment_type'] === 'lunas') {
                 $amountPaid = $grandTotal;
                 $remaining = 0.0;
+                $storedPaymentType = 'lunas';
+            } elseif ($validated['payment_type'] === 'tempo') {
+                $amountPaid = 0.0;
+                $remaining = $grandTotal;
+                $storedPaymentType = 'dp';
             } else {
                 $amountPaid = min($grandTotal, max(0.0, (float) ($validated['nominal_dp'] ?? 0)));
                 $remaining = max(0.0, $grandTotal - $amountPaid);
-                if ($grandTotal > 0 && $remaining <= 0) {
-                    $validated['payment_type'] = 'lunas';
-                }
+                $storedPaymentType = ($grandTotal > 0 && $remaining <= 0) ? 'lunas' : 'dp';
             }
 
             $proofPath = $request->hasFile('payment_proof')
@@ -207,40 +277,45 @@ class BookingManagementController extends Controller
 
             $surveyRequested = !$isSewaAlat && $request->boolean('survey_requested');
 
+            $cleanPhone = preg_replace('/[^\d]/', '', (string) $validated['customer_phone']) ?: trim($validated['customer_phone']);
+
             $booking = Booking::create([
-                'invoice_number'        => $invoiceNumber,
-                'customer_name'         => strtoupper(trim($validated['customer_name'])),
-                'customer_phone'        => trim($validated['customer_phone']),
-                'customer_email'        => $validated['customer_email'] ?? null,
-                'event_type'            => $validated['event_type'],
-                'child_name'            => $validated['event_type'] === 'khitanan' ? ($validated['child_name'] ?? null) : null,
-                'event_date'            => $eventDate,
-                'event_end_date'        => $eventEndDate,
-                'duration_days'         => $durationDays,
-                'package_id'            => $package->id,
-                'package_name'          => $package->name,
-                'package_price'         => $package->base_price,
-                'additional_day_charge' => $additionalDayCharge,
-                'addon_total_price'     => $addonTotalPrice,
-                'transport_fee'         => $transportFee,
-                'discount_amount'       => 0,
-                'owner_discount'        => $ownerDiscount,
-                'grand_total'           => $grandTotal,
-                'amount_paid'           => $amountPaid,
-                'remaining_balance'     => $remaining,
-                'payment_type'          => $validated['payment_type'],
-                'payment_proof_path'    => $proofPath,
-                'status'                => $validated['status'],
-                'venue_address'         => $validated['venue_address'] ?? null,
-                'address_landmark'      => $validated['address_landmark'] ?? null,
-                'tent_color_theme'      => $isSewaAlat ? null : ($validated['tent_color_theme'] ?? null),
-                'custom_tent_size'      => $isSewaAlat ? null : ($validated['custom_tent_size'] ?? null),
-                'job_source'            => $validated['job_source'] ?? 'Manual Admin',
-                'operational_notes'     => $validated['operational_notes'] ?? null,
-                'survey_requested'      => $surveyRequested,
-                'survey_date'           => $surveyRequested ? ($validated['survey_date'] ?? null) : null,
-                'survey_time_slot'      => $surveyRequested ? ($validated['survey_time_slot'] ?? 'flexible') : null,
-                'survey_status'         => $surveyRequested ? 'scheduled' : 'none',
+                'invoice_number'         => $invoiceNumber,
+                'customer_name'          => strtoupper(trim($validated['customer_name'])),
+                'customer_phone'         => $cleanPhone,
+                'customer_email'         => $validated['customer_email'] ?? null,
+                'event_type'             => $validated['event_type'],
+                'child_name'             => $validated['event_type'] === 'khitanan' ? ($validated['child_name'] ?? null) : null,
+                'event_date'             => $eventDate,
+                'event_end_date'         => $eventEndDate,
+                'duration_days'          => $durationDays,
+                'package_id'             => $package->id,
+                'package_name'           => $effectivePackageName,
+                'package_price'          => $effectivePackagePrice,
+                'is_custom_package'      => $isCustomPackage,
+                'custom_package_details' => $customPackageDetails,
+                'additional_day_charge'  => $additionalDayCharge,
+                'addon_total_price'      => $addonTotalPrice,
+                'transport_fee'          => $transportFee,
+                'discount_percent'       => $discountPercent,
+                'discount_amount'        => $discountAmount,
+                'owner_discount'         => $ownerDiscount,
+                'grand_total'            => $grandTotal,
+                'amount_paid'            => $amountPaid,
+                'remaining_balance'      => $remaining,
+                'payment_type'           => $storedPaymentType,
+                'payment_proof_path'     => $proofPath,
+                'status'                 => $validated['status'],
+                'venue_address'          => $validated['venue_address'] ?? null,
+                'address_landmark'       => $validated['address_landmark'] ?? null,
+                'tent_color_theme'       => $isSewaAlat ? null : ($validated['tent_color_theme'] ?? null),
+                'custom_tent_size'       => $isSewaAlat ? null : ($validated['custom_tent_size'] ?? null),
+                'job_source'             => $validated['job_source'] ?? 'Manual Admin',
+                'operational_notes'      => $validated['operational_notes'] ?? null,
+                'survey_requested'       => $surveyRequested,
+                'survey_date'            => $surveyRequested ? ($validated['survey_date'] ?? null) : null,
+                'survey_time_slot'       => $surveyRequested ? ($validated['survey_time_slot'] ?? 'flexible') : null,
+                'survey_status'          => $surveyRequested ? 'scheduled' : 'none',
             ]);
 
             if (!empty($addonsPayload)) {
@@ -252,11 +327,15 @@ class BookingManagementController extends Controller
 
         SyncBookingToGoogleServicesJob::dispatch($booking);
 
+        $emailNote = $booking->status === 'confirmed'
+            ? $this->sendConfirmationEmailIfApplicable($booking->fresh(['package', 'addons']))
+            : '';
+
         return redirect()->route('admin.bookings.index', ['booking_id' => $booking->id])
             ->with('success', __('admin.manual_booking.created_success', [
                 'invoice' => $booking->invoice_number,
                 'name'    => $booking->customer_name,
-            ]));
+            ]) . $emailNote);
     }
 
     public function update(Request $request, $id): RedirectResponse
@@ -268,20 +347,36 @@ class BookingManagementController extends Controller
                 ->with('error', __('admin.edit_booking.locked_status'));
         }
 
+        if ($request->filled('custom_package_price') && is_string($request->input('custom_package_price'))) {
+            $raw = (string) $request->input('custom_package_price');
+            $clean = preg_match('/^\d+\.\d{2}$/', $raw)
+                ? (float) $raw
+                : (float) preg_replace('/[^\d]/', '', $raw);
+            $request->merge(['custom_package_price' => $clean]);
+        }
+
+        $existingDate = Carbon::parse($booking->event_date)->toDateString();
+        $minAllowedEditDate = $existingDate < now()->toDateString() ? $existingDate : now()->toDateString();
+
         $validated = $request->validate([
-            'event_type'       => ['required', 'string', 'in:pernikahan,khitanan,tasyakuran,instansi,sewa_alat'],
-            'customer_name'    => ['required', 'string', 'max:150'],
-            'customer_phone'   => ['required', 'string', 'max:25'],
-            'customer_email'   => ['nullable', 'email', 'max:100'],
-            'child_name'       => ['nullable', 'string', 'max:150'],
-            'event_date'       => ['required', 'date'],
-            'event_end_date'   => ['nullable', 'date', 'after_or_equal:event_date'],
-            'package_id'       => ['nullable', 'integer', 'exists:packages,id'],
-            'venue_address'    => ['nullable', 'string', 'max:500'],
-            'address_landmark' => ['nullable', 'string', 'max:255'],
+            'event_type'             => ['required', 'string', 'in:pernikahan,khitanan,tasyakuran,instansi,sewa_alat'],
+            'customer_name'          => ['required', 'string', 'max:150'],
+            'customer_phone'         => ['required', 'string', 'max:25'],
+            'customer_email'         => ['nullable', 'email', 'max:100'],
+            'child_name'             => ['nullable', 'string', 'max:150'],
+            'event_date'             => ['required', 'date', 'after_or_equal:' . $minAllowedEditDate],
+            'event_end_date'         => ['nullable', 'date', 'after_or_equal:event_date'],
+            'package_mode'           => ['nullable', 'string', 'in:catalog,custom'],
+            'package_id'             => ['nullable', 'integer', 'exists:packages,id'],
+            'custom_package_name'    => ['nullable', 'string', 'max:150'],
+            'custom_package_price'   => ['nullable', 'numeric', 'min:0'],
+            'custom_package_details' => ['nullable', 'string', 'max:2000'],
+            'venue_address'          => ['nullable', 'string', 'max:500'],
+            'address_landmark'       => ['nullable', 'string', 'max:255'],
         ]);
 
         $isSewaAlat = $validated['event_type'] === 'sewa_alat';
+        $isCustomPackage = !$isSewaAlat && (($validated['package_mode'] ?? ($booking->is_custom_package ? 'custom' : 'catalog')) === 'custom');
 
         if ($isSewaAlat) {
             $package = Package::where('slug', 'custom-alat-saja')
@@ -294,8 +389,28 @@ class BookingManagementController extends Controller
                     'base_price'  => 0,
                     'description' => 'Sewa alat pesta lepas tanpa konstruksi tenda.',
                     'is_active'   => true,
+                    'is_public'   => true,
                 ]);
             }
+            $effectivePackageName = $package->name;
+            $effectivePackagePrice = (float) $package->base_price;
+            $customPackageDetails = null;
+        } elseif ($isCustomPackage) {
+            $customName = trim((string) ($validated['custom_package_name'] ?? ''));
+            if ($customName === '') {
+                throw ValidationException::withMessages([
+                    'custom_package_name' => __('admin.manual_booking.custom_package_name_required'),
+                ]);
+            }
+            if (!isset($validated['custom_package_price']) || $validated['custom_package_price'] === '' || (float) $validated['custom_package_price'] < 0) {
+                throw ValidationException::withMessages([
+                    'custom_package_price' => __('admin.manual_booking.custom_package_price_required'),
+                ]);
+            }
+            $package = $this->resolveCustomVendorPackage();
+            $effectivePackageName = $customName;
+            $effectivePackagePrice = round((float) $validated['custom_package_price']);
+            $customPackageDetails = trim((string) ($validated['custom_package_details'] ?? '')) ?: null;
         } else {
             if (empty($validated['package_id'])) {
                 throw ValidationException::withMessages([
@@ -303,9 +418,21 @@ class BookingManagementController extends Controller
                 ]);
             }
             $package = Package::findOrFail($validated['package_id']);
+            $effectivePackageName = $package->name;
+            $effectivePackagePrice = (float) $package->base_price;
+            $customPackageDetails = null;
         }
 
-        DB::transaction(function () use ($booking, $validated, $package, $isSewaAlat) {
+        DB::transaction(function () use (
+            $booking,
+            $validated,
+            $package,
+            $isSewaAlat,
+            $isCustomPackage,
+            $effectivePackageName,
+            $effectivePackagePrice,
+            $customPackageDetails
+        ) {
             $oldStart = Carbon::parse($booking->event_date)->startOfDay();
             $newEventDate = $validated['event_date'];
             $newEventEndDate = !empty($validated['event_end_date']) ? $validated['event_end_date'] : $newEventDate;
@@ -323,26 +450,30 @@ class BookingManagementController extends Controller
             $standardDays = (int) Setting::get('standard_package_max_days', 2);
             $extraDays = max(0, $durationDays - $standardDays);
             $extraDayChargeRate = Setting::getExtraDayChargeRateFloat();
-            $additionalDayCharge = $extraDays * $extraDayChargeRate * (float) $package->base_price;
+            $additionalDayCharge = round($extraDays * $extraDayChargeRate * $effectivePackagePrice);
+
+            $cleanPhone = preg_replace('/[^\d]/', '', (string) $validated['customer_phone']) ?: trim($validated['customer_phone']);
 
             $booking->update([
-                'event_type'            => $validated['event_type'],
-                'customer_name'         => strtoupper(trim($validated['customer_name'])),
-                'customer_phone'        => trim($validated['customer_phone']),
-                'customer_email'        => $validated['customer_email'] ?? null,
-                'child_name'            => $validated['event_type'] === 'khitanan' ? ($validated['child_name'] ?? null) : null,
-                'event_date'            => $newEventDate,
-                'event_end_date'        => $newEventEndDate,
-                'duration_days'         => $durationDays,
-                'setup_date'            => $setupDate,
-                'package_id'            => $package->id,
-                'package_name'          => $package->name,
-                'package_price'         => $package->base_price,
-                'additional_day_charge' => $additionalDayCharge,
-                'venue_address'         => $validated['venue_address'] ?? null,
-                'address_landmark'      => $validated['address_landmark'] ?? null,
-                'tent_color_theme'      => $isSewaAlat ? null : $booking->tent_color_theme,
-                'custom_tent_size'      => $isSewaAlat ? null : $booking->custom_tent_size,
+                'event_type'             => $validated['event_type'],
+                'customer_name'          => strtoupper(trim($validated['customer_name'])),
+                'customer_phone'         => $cleanPhone,
+                'customer_email'         => $validated['customer_email'] ?? null,
+                'child_name'             => $validated['event_type'] === 'khitanan' ? ($validated['child_name'] ?? null) : null,
+                'event_date'             => $newEventDate,
+                'event_end_date'         => $newEventEndDate,
+                'duration_days'          => $durationDays,
+                'setup_date'             => $setupDate,
+                'package_id'             => $package->id,
+                'package_name'           => $effectivePackageName,
+                'package_price'          => $effectivePackagePrice,
+                'is_custom_package'      => $isCustomPackage,
+                'custom_package_details' => $customPackageDetails,
+                'additional_day_charge'  => $additionalDayCharge,
+                'venue_address'          => $validated['venue_address'] ?? null,
+                'address_landmark'       => $validated['address_landmark'] ?? null,
+                'tent_color_theme'       => $isSewaAlat ? null : $booking->tent_color_theme,
+                'custom_tent_size'       => $isSewaAlat ? null : $booking->custom_tent_size,
             ]);
 
             $booking->recalculateTotals();
@@ -370,22 +501,7 @@ class BookingManagementController extends Controller
 
         SyncBookingToGoogleServicesJob::dispatch($booking);
 
-        $emailNote = '';
-        $recipientEmail = trim((string) ($booking->customer_email ?? ''));
-        if ($recipientEmail !== '' && $recipientEmail !== '-' && filter_var($recipientEmail, FILTER_VALIDATE_EMAIL)) {
-            try {
-                Mail::to($recipientEmail)->send(new BookingConfirmedMail($booking->fresh(['package', 'addons'])));
-                $emailNote = " Email konfirmasi & Invoice PDF telah dikirim ke {$recipientEmail}.";
-            } catch (\Throwable $e) {
-                Log::warning('Gagal mengirim email konfirmasi booking ke customer.', [
-                    'booking_id' => $booking->id,
-                    'invoice'    => $booking->invoice_number,
-                    'email'      => $recipientEmail,
-                    'error'      => $e->getMessage(),
-                ]);
-                $emailNote = " (Catatan: Email ke {$recipientEmail} belum terkirim, cek pengaturan MAIL di .env.)";
-            }
-        }
+        $emailNote = $this->sendConfirmationEmailIfApplicable($booking->fresh(['package', 'addons']));
 
         return redirect()->route('admin.bookings.index', ['booking_id' => $booking->id])
             ->with('success', "Reservasi #{$booking->invoice_number} atas nama {$booking->customer_name} berhasil diverifikasi & dikonfirmasi sah!{$emailNote}");
@@ -445,44 +561,106 @@ class BookingManagementController extends Controller
                 ->with('error', __('admin.detail.complete_too_early', ['date' => $formattedDate]));
         }
 
-        $wasAlreadyPaid = (float) $booking->remaining_balance <= 0;
-
         $booking->update([
-            'status'            => 'completed',
-            'payment_type'      => 'lunas',
-            'amount_paid'       => $booking->grand_total,
-            'remaining_balance' => 0,
+            'status' => 'completed',
         ]);
 
-        SyncBookingToGoogleServicesJob::dispatch($booking);
+        SyncBookingToGoogleServicesJob::dispatch($booking->fresh(['package', 'addons']));
 
-        $emailNote = !$wasAlreadyPaid
-            ? $this->sendSettlementEmailIfApplicable($booking->fresh(['package', 'addons']))
-            : '';
+        $remaining = max(0.0, (float) $booking->remaining_balance);
+        if ($remaining > 0) {
+            $remainingFmt = 'Rp ' . number_format($remaining, 0, ',', '.');
+
+            return redirect()->route('admin.bookings.index', ['booking_id' => $booking->id])
+                ->with('success', "Status acara #{$booking->invoice_number} ({$booking->customer_name}) telah ditandai selesai. Sisa tagihan sebesar {$remainingFmt} tetap tercatat di piutang hingga pelunasan diterima.");
+        }
 
         return redirect()->route('admin.bookings.index', ['booking_id' => $booking->id])
-            ->with('success', "Status acara #{$booking->invoice_number} ({$booking->customer_name}) telah diselesaikan. Pembayaran otomatis tercatat LUNAS 100%.{$emailNote}");
+            ->with('success', "Status acara #{$booking->invoice_number} ({$booking->customer_name}) telah ditandai selesai (Pembayaran LUNAS 100%).");
     }
 
-    public function settle($id): RedirectResponse
+    public function settle(Request $request, $id): RedirectResponse
     {
         $booking = Booking::with(['package', 'addons'])->findOrFail($id);
-        $wasAlreadyPaid = (float) $booking->remaining_balance <= 0 && strtolower((string) $booking->payment_type) === 'lunas';
+
+        if ($booking->status === 'rejected') {
+            return redirect()->route('admin.bookings.index', ['booking_id' => $booking->id])
+                ->with('error', __('admin.detail.settle_cancelled_blocked'));
+        }
+
+        $currentRemaining = max(0.0, (float) $booking->remaining_balance);
+        $wasAlreadyPaid = $currentRemaining <= 0 && strtolower((string) $booking->payment_type) === 'lunas';
+
+        if ($wasAlreadyPaid) {
+            return redirect()->route('admin.bookings.index', ['booking_id' => $booking->id])
+                ->with('success', "Reservasi #{$booking->invoice_number} ({$booking->customer_name}) sudah berstatus LUNAS 100%.");
+        }
+
+        $hasCustomAmount = $request->filled('payment_amount');
+        if ($hasCustomAmount) {
+            $rawAmount = (string) $request->input('payment_amount');
+            $cleanAmount = preg_match('/^\d+\.\d{2}$/', $rawAmount)
+                ? (float) $rawAmount
+                : (float) preg_replace('/[^\d]/', '', $rawAmount);
+            $request->merge(['payment_amount' => $cleanAmount]);
+
+            $request->validate([
+                'payment_amount' => ['required', 'numeric', 'min:1'],
+            ]);
+
+            $incomingAmount = min($currentRemaining, round((float) $request->input('payment_amount')));
+        } else {
+            $incomingAmount = $currentRemaining;
+        }
+
+        $grandTotal = max(0.0, (float) $booking->grand_total);
+        $newAmountPaid = min($grandTotal, round((float) $booking->amount_paid + $incomingAmount));
+        $newRemaining = max(0.0, round($grandTotal - $newAmountPaid));
+        $isNowFullyPaid = $newRemaining <= 0;
 
         $booking->update([
-            'payment_type'      => 'lunas',
-            'amount_paid'       => $booking->grand_total,
-            'remaining_balance' => 0,
+            'payment_type'      => $isNowFullyPaid ? 'lunas' : 'dp',
+            'amount_paid'       => $newAmountPaid,
+            'remaining_balance' => $newRemaining,
         ]);
 
-        SyncBookingToGoogleServicesJob::dispatch($booking);
+        SyncBookingToGoogleServicesJob::dispatch($booking->fresh(['package', 'addons']));
 
-        $emailNote = !$wasAlreadyPaid
-            ? $this->sendSettlementEmailIfApplicable($booking->fresh(['package', 'addons']))
-            : '';
+        if ($isNowFullyPaid) {
+            $emailNote = $this->sendSettlementEmailIfApplicable($booking->fresh(['package', 'addons']));
+
+            return redirect()->route('admin.bookings.index', ['booking_id' => $booking->id])
+                ->with('success', "Pelunasan reservasi #{$booking->invoice_number} ({$booking->customer_name}) berhasil dicatat. Status pembayaran kini LUNAS 100%.{$emailNote}");
+        }
+
+        $incomingFmt = 'Rp ' . number_format($incomingAmount, 0, ',', '.');
+        $remainingFmt = 'Rp ' . number_format($newRemaining, 0, ',', '.');
 
         return redirect()->route('admin.bookings.index', ['booking_id' => $booking->id])
-            ->with('success', "Pelunasan reservasi #{$booking->invoice_number} ({$booking->customer_name}) berhasil dicatat. Status pembayaran kini LUNAS 100%.{$emailNote}");
+            ->with('success', "Pembayaran cicilan sebesar {$incomingFmt} untuk #{$booking->invoice_number} ({$booking->customer_name}) berhasil dicatat. Sisa tagihan kini {$remainingFmt}.");
+    }
+
+    private function sendConfirmationEmailIfApplicable(Booking $booking): string
+    {
+        $recipientEmail = trim((string) ($booking->customer_email ?? ''));
+        if ($recipientEmail === '' || $recipientEmail === '-' || !filter_var($recipientEmail, FILTER_VALIDATE_EMAIL)) {
+            return '';
+        }
+
+        try {
+            Mail::to($recipientEmail)->send(new BookingConfirmedMail($booking));
+
+            return " Email konfirmasi & Invoice PDF telah dikirim ke {$recipientEmail}.";
+        } catch (\Throwable $e) {
+            Log::warning('Gagal mengirim email konfirmasi booking ke customer.', [
+                'booking_id' => $booking->id,
+                'invoice'    => $booking->invoice_number,
+                'email'      => $recipientEmail,
+                'error'      => $e->getMessage(),
+            ]);
+
+            return " (Catatan: Email ke {$recipientEmail} belum terkirim, cek pengaturan MAIL di .env.)";
+        }
     }
 
     private function sendSettlementEmailIfApplicable(Booking $booking): string

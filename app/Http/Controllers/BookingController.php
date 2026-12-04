@@ -17,7 +17,9 @@ class BookingController extends Controller
 {
     public function create()
     {
-        $packages = Package::where('is_active', true)->get();
+        $packages = Package::where('is_active', true)
+            ->where('is_public', true)
+            ->get();
         $addons = Addon::where('is_active', true)->get();
 
         // Ambil daftar tanggal yang sudah penuh (booked out) untuk di-disable pada kalender UI
