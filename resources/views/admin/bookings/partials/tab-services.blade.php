@@ -45,33 +45,76 @@
         <!-- SUB-TAB 1: WEDDING PACKAGES                                    -->
         <!-- ============================================================== -->
         <div x-show="serviceSubTab === 'packages'" class="space-y-4">
-            <!-- Package Filter Pills -->
-            <div class="flex flex-wrap items-center gap-2">
-                <button type="button" @click="packageFilter = 'active'"
-                        :class="packageFilter === 'active' ? 'bg-brand-600 text-white border-brand-600 shadow-xs' : 'bg-white text-slate-600 border-[#E7EEEC] hover:border-brand-300'"
-                        class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border text-xs font-semibold transition cursor-pointer">
-                    <span>{{ __('admin.services.filter_active') }}</span>
-                    <span class="text-[11px] opacity-80" x-text="'(' + packageCounts.active + ')'"></span>
-                </button>
-                <button type="button" @click="packageFilter = 'public'"
-                        :class="packageFilter === 'public' ? 'bg-brand-600 text-white border-brand-600 shadow-xs' : 'bg-white text-slate-600 border-[#E7EEEC] hover:border-brand-300'"
-                        class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border text-xs font-semibold transition cursor-pointer">
-                    <span>{{ __('admin.services.filter_public') }}</span>
-                    <span class="text-[11px] opacity-80" x-text="'(' + packageCounts.public + ')'"></span>
-                </button>
-                <button type="button" @click="packageFilter = 'internal'"
-                        :class="packageFilter === 'internal' ? 'bg-amber-600 text-white border-amber-600 shadow-xs' : 'bg-white text-slate-600 border-[#E7EEEC] hover:border-amber-300'"
-                        class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border text-xs font-semibold transition cursor-pointer">
-                    <span>{{ __('admin.services.filter_internal') }}</span>
-                    <span class="text-[11px] opacity-80" x-text="'(' + packageCounts.internal + ')'"></span>
-                </button>
-                <button type="button" @click="packageFilter = 'archived'"
-                        :class="packageFilter === 'archived' ? 'bg-slate-800 text-white border-slate-800 shadow-xs' : 'bg-white text-slate-500 border-[#E7EEEC] hover:border-slate-300'"
-                        class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border text-xs font-semibold transition cursor-pointer">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/></svg>
-                    <span>{{ __('admin.services.filter_archived') }}</span>
-                    <span class="text-[11px] opacity-80" x-text="'(' + packageCounts.archived + ')'"></span>
-                </button>
+            <!-- Status + Visibility Filter Bar (Matches Equipment & Add-ons Toolbar Symmetry) -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <!-- Status Toggle -->
+                <div class="inline-flex items-center gap-1.5 w-full sm:w-auto">
+                    <button type="button" @click="packageStatusFilter = 'active'"
+                            :class="packageStatusFilter === 'active' ? 'bg-brand-600 text-white border-brand-600 shadow-xs' : 'bg-white text-slate-600 border-[#E7EEEC] hover:border-brand-300'"
+                            class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full border text-xs font-semibold transition cursor-pointer">
+                        <span>{{ __('admin.services.filter_active') }}</span>
+                        <span class="text-[11px] opacity-80" x-text="'(' + packageCounts.active + ')'"></span>
+                    </button>
+                    <button type="button" @click="packageStatusFilter = 'archived'"
+                            :class="packageStatusFilter === 'archived' ? 'bg-slate-800 text-white border-slate-800 shadow-xs' : 'bg-white text-slate-500 border-[#E7EEEC] hover:border-slate-300'"
+                            class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full border text-xs font-semibold transition cursor-pointer">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/></svg>
+                        <span>{{ __('admin.services.filter_archived') }}</span>
+                        <span class="text-[11px] opacity-80" x-text="'(' + packageCounts.archived + ')'"></span>
+                    </button>
+                </div>
+
+                <!-- Visibility Dropdown -->
+                <div class="relative w-full sm:w-60" @click.away="packageVisibilityMenuOpen = false">
+                    <button type="button"
+                            @click="packageVisibilityMenuOpen = !packageVisibilityMenuOpen"
+                            :class="packageVisibilityFilter !== 'all' ? 'border-brand-300 text-brand-700' : 'border-[#E7EEEC] text-slate-700'"
+                            class="w-full flex items-center justify-between gap-2 px-4 py-2 rounded-full bg-white border hover:border-brand-300 text-xs font-semibold transition cursor-pointer">
+                        <span class="inline-flex items-center gap-2 min-w-0 truncate">
+                            <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"/>
+                            </svg>
+                            <span class="truncate" x-text="selectedPackageVisibilityLabel"></span>
+                        </span>
+                        <svg class="w-3.5 h-3.5 text-slate-400 transition-transform duration-150 shrink-0"
+                             :class="packageVisibilityMenuOpen ? 'rotate-180 text-brand-600' : ''"
+                             fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                        </svg>
+                    </button>
+
+                    <div x-show="packageVisibilityMenuOpen"
+                         x-transition:enter="transition ease-out duration-150"
+                         x-transition:enter-start="opacity-0 -translate-y-1 scale-95"
+                         x-transition:enter-end="opacity-100 translate-y-0 scale-100"
+                         x-transition:leave="transition ease-in duration-100"
+                         x-transition:leave-start="opacity-100 translate-y-0 scale-100"
+                         x-transition:leave-end="opacity-0 -translate-y-1 scale-95"
+                         class="absolute left-0 right-0 mt-1.5 bg-white rounded-2xl border border-[#E7EEEC] shadow-xl p-1.5 z-30 space-y-0.5"
+                         x-cloak>
+                        <button type="button"
+                                @click="packageVisibilityFilter = 'all'; packageVisibilityMenuOpen = false"
+                                :class="packageVisibilityFilter === 'all' ? 'bg-brand-50 text-brand-700 font-bold' : 'text-slate-700 hover:bg-[#F6F8F7] font-medium'"
+                                class="w-full px-3 py-2 rounded-xl text-left text-xs flex items-center justify-between transition cursor-pointer">
+                            <span>{{ __('admin.services.filter_all_visibility') }}</span>
+                            <span class="text-[11px] opacity-75" x-text="packageVisibilityCount('all')"></span>
+                        </button>
+                        <button type="button"
+                                @click="packageVisibilityFilter = 'public'; packageVisibilityMenuOpen = false"
+                                :class="packageVisibilityFilter === 'public' ? 'bg-brand-50 text-brand-700 font-bold' : 'text-slate-700 hover:bg-[#F6F8F7] font-medium'"
+                                class="w-full px-3 py-2 rounded-xl text-left text-xs flex items-center justify-between transition cursor-pointer">
+                            <span>{{ __('admin.services.filter_public') }}</span>
+                            <span class="text-[11px] opacity-75" x-text="packageVisibilityCount('public')"></span>
+                        </button>
+                        <button type="button"
+                                @click="packageVisibilityFilter = 'internal'; packageVisibilityMenuOpen = false"
+                                :class="packageVisibilityFilter === 'internal' ? 'bg-amber-50 text-amber-700 font-bold' : 'text-slate-700 hover:bg-[#F6F8F7] font-medium'"
+                                class="w-full px-3 py-2 rounded-xl text-left text-xs flex items-center justify-between transition cursor-pointer">
+                            <span>{{ __('admin.services.filter_internal') }}</span>
+                            <span class="text-[11px] opacity-75" x-text="packageVisibilityCount('internal')"></span>
+                        </button>
+                    </div>
+                </div>
             </div>
 
             <!-- Packages Grid -->

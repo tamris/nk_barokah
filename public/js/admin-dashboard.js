@@ -420,10 +420,25 @@ document.addEventListener('alpine:init', () => {
 
         serviceSubTab: new URLSearchParams(window.location.search).get('subtab') || 'packages',
         serviceSearch: '',
-        packageFilter: 'active',
+        packageStatusFilter: 'active',
+        packageVisibilityFilter: 'all',
+        packageVisibilityMenuOpen: false,
         addonStatusFilter: 'active',
         addonCategoryFilter: 'all',
         addonCategoryMenuOpen: false,
+
+        get selectedPackageVisibilityLabel() {
+            if (this.packageVisibilityFilter === 'public') {
+                const base = this.locale === 'id' ? 'Publik' : 'Public';
+                return `${base} (${this.packageVisibilityCount('public')})`;
+            }
+            if (this.packageVisibilityFilter === 'internal') {
+                const base = this.locale === 'id' ? 'Khusus Vendor' : 'Vendor / Internal';
+                return `${base} (${this.packageVisibilityCount('internal')})`;
+            }
+            const base = this.locale === 'id' ? 'Semua Tampilan' : 'All Visibility';
+            return `${base} (${this.packageVisibilityCount('all')})`;
+        },
 
         get selectedAddonCategoryFilterLabel() {
             if (this.addonCategoryFilter === 'all') {
@@ -437,7 +452,9 @@ document.addEventListener('alpine:init', () => {
 
         switchServiceSubTab(tab) {
             this.serviceSubTab = tab;
-            this.packageFilter = 'active';
+            this.packageStatusFilter = 'active';
+            this.packageVisibilityFilter = 'all';
+            this.packageVisibilityMenuOpen = false;
             this.addonStatusFilter = 'active';
             this.addonCategoryFilter = 'all';
             this.addonCategoryMenuOpen = false;
@@ -447,18 +464,24 @@ document.addEventListener('alpine:init', () => {
             const list = this.packagesList || [];
             return {
                 active: list.filter(p => p.is_active).length,
-                public: list.filter(p => p.is_active && p.is_public !== false).length,
-                internal: list.filter(p => p.is_active && p.is_public === false).length,
                 archived: list.filter(p => !p.is_active).length,
             };
+        },
+        packageVisibilityCount(vis) {
+            const list = (this.packagesList || []).filter(p =>
+                this.packageStatusFilter === 'archived' ? !p.is_active : p.is_active
+            );
+            if (vis === 'public') return list.filter(p => p.is_public !== false).length;
+            if (vis === 'internal') return list.filter(p => p.is_public === false).length;
+            return list.length;
         },
         get filteredPackages() {
             const q = (this.serviceSearch || '').trim().toLowerCase();
             return (this.packagesList || []).filter(p => {
-                if (this.packageFilter === 'active' && !p.is_active) return false;
-                if (this.packageFilter === 'public' && (!p.is_active || p.is_public === false)) return false;
-                if (this.packageFilter === 'internal' && (!p.is_active || p.is_public !== false)) return false;
-                if (this.packageFilter === 'archived' && p.is_active) return false;
+                if (this.packageStatusFilter === 'active' && !p.is_active) return false;
+                if (this.packageStatusFilter === 'archived' && p.is_active) return false;
+                if (this.packageVisibilityFilter === 'public' && p.is_public === false) return false;
+                if (this.packageVisibilityFilter === 'internal' && p.is_public !== false) return false;
                 if (!q) return true;
                 return (p.name || '').toLowerCase().includes(q)
                     || (p.description || '').toLowerCase().includes(q);

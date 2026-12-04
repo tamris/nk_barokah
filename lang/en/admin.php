@@ -298,6 +298,7 @@ return [
         'public_badge'           => 'Public',
         'archived_badge'         => 'Archived',
         'filter_active'          => 'Active',
+        'filter_all_visibility'  => 'All Visibility',
         'filter_public'          => 'Public',
         'filter_internal'        => 'Vendor',
         'filter_archived'        => 'Archived',

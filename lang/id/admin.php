@@ -298,6 +298,7 @@ return [
         'public_badge'           => 'Publik',
         'archived_badge'         => 'Diarsipkan',
         'filter_active'          => 'Aktif',
+        'filter_all_visibility'  => 'Semua Tampilan',
         'filter_public'          => 'Publik',
         'filter_internal'        => 'Khusus Vendor',
         'filter_archived'        => 'Arsip',
