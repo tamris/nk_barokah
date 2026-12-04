@@ -1213,11 +1213,13 @@ document.addEventListener('alpine:init', () => {
                     }
                 });
 
-                if (res.status === 401 || res.status === 419) {
+                if (res.status === 401 || res.status === 419 || res.status === 403) {
                     if (this._syncTimer) {
                         clearInterval(this._syncTimer);
                         this._syncTimer = null;
                     }
+                    const targetUrl = res.status === 403 ? '/admin/login' : '/admin/login?expired=1';
+                    window.location.href = targetUrl;
                     return;
                 }
 

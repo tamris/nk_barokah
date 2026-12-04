@@ -44,8 +44,9 @@ return [
     'login' => [
         'enter_pin'     => 'Masukkan 6 Digit PIN',
         'clear'         => 'Hapus',
-        'sign_in'       => 'Masuk ke Dasbor',
-        'verifying_pin' => 'Memverifikasi PIN...',
+        'sign_in'         => 'Masuk ke Dasbor',
+        'verifying_pin'   => 'Memverifikasi PIN...',
+        'session_expired' => 'Sesi Anda berakhir otomatis karena tidak aktif selama 8 jam. Silakan masukkan PIN untuk masuk kembali.',
     ],
 
     'spotlight' => [

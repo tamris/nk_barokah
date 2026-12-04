@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureAccountActive;
 use App\Http\Middleware\EnsureOwnerRole;
 use App\Http\Middleware\SetAdminLocale;
 use Illuminate\Foundation\Application;
@@ -15,6 +16,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->trustProxies(at: '*');
         $middleware->alias([
+            'active'       => EnsureAccountActive::class,
             'owner'        => EnsureOwnerRole::class,
             'admin.locale' => SetAdminLocale::class,
         ]);

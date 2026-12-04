@@ -29,8 +29,8 @@ Route::prefix('admin')->name('admin.')->middleware('admin.locale')->group(functi
     Route::post('/login', [AuthController::class, 'login'])->name('login.post');
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
-    // Protected Admin Panel Routes (Accessible by both Owner & Field Coordinator)
-    Route::middleware('auth')->group(function () {
+    // Protected Admin Panel Routes (Accessible by both Owner & Active Field Coordinator)
+    Route::middleware(['auth', 'active'])->group(function () {
         Route::get('/', function () {
             return redirect()->route('admin.bookings.index');
         });

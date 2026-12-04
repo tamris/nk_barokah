@@ -44,8 +44,9 @@ return [
     'login' => [
         'enter_pin'     => 'Enter 6-Digit PIN',
         'clear'         => 'Clear',
-        'sign_in'       => 'Sign In to Dashboard',
-        'verifying_pin' => 'Verifying PIN...',
+        'sign_in'         => 'Sign In to Dashboard',
+        'verifying_pin'   => 'Verifying PIN...',
+        'session_expired' => 'Your session expired automatically after 8 hours of inactivity. Please enter your PIN to sign in again.',
     ],
 
     'spotlight' => [

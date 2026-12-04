@@ -77,6 +77,10 @@ class BookingManagementController extends Controller
     {
         $booking = Booking::findOrFail($id);
 
+        if (!Auth::user()?->isOwner() && !in_array($booking->status, ['confirmed', 'completed'], true)) {
+            abort(403, 'Field staff can only access confirmed or completed bookings.');
+        }
+
         return redirect()->route('admin.bookings.index', ['booking_id' => $booking->id]);
     }
 

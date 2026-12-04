@@ -9,9 +9,17 @@ use App\Models\Setting;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class BookingOperationsController extends Controller
 {
+    private function authorizeBookingAccess(Booking $booking): void
+    {
+        if (!Auth::user()?->isOwner() && !in_array($booking->status, ['confirmed', 'completed'], true)) {
+            abort(403, 'Field staff can only access confirmed or completed bookings.');
+        }
+    }
+
     public function updateSurveyStatus(Request $request, $id)
     {
         $validated = $request->validate([
@@ -21,6 +29,7 @@ class BookingOperationsController extends Controller
         ]);
 
         $booking = Booking::findOrFail($id);
+        $this->authorizeBookingAccess($booking);
         if (!empty($validated['survey_status'])) {
             $booking->survey_status = $validated['survey_status'];
         }
@@ -52,6 +61,7 @@ class BookingOperationsController extends Controller
     public function updateOperations(Request $request, $id)
     {
         $booking = Booking::findOrFail($id);
+        $this->authorizeBookingAccess($booking);
 
         $validated = $request->validate([
             'tent_color_theme'  => ['nullable', 'string', 'max:100'],
@@ -74,6 +84,7 @@ class BookingOperationsController extends Controller
     public function showSpk($id)
     {
         $booking = Booking::with(['package', 'addons'])->findOrFail($id);
+        $this->authorizeBookingAccess($booking);
         $settings = Setting::getAll();
 
         return view('admin.bookings.spk', compact('booking', 'settings'));

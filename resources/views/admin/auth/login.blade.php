@@ -100,10 +100,18 @@
         <!-- Kartu PIN Utama -->
         <div class="bg-white rounded-[32px] sm:rounded-[36px] border border-[#EDF2F0] shadow-card p-6 sm:p-7 space-y-5">
 
-            <!-- Error Notification -->
+            <!-- Error / Session Expired / Success Notifications -->
             @if ($errors->any())
                 <div class="p-3 bg-rose-50 border border-rose-200/80 rounded-2xl text-xs font-semibold text-rose-700 text-center animate-shake">
                     {{ $errors->first() }}
+                </div>
+            @elseif (session('session_expired') || request()->boolean('expired'))
+                <div class="p-3 bg-amber-50 border border-amber-200/80 rounded-2xl text-xs font-semibold text-amber-800 text-center leading-relaxed">
+                    {{ session('session_expired') ?: __('admin.login.session_expired') }}
+                </div>
+            @elseif (session('success'))
+                <div class="p-3 bg-emerald-50 border border-emerald-200/80 rounded-2xl text-xs font-semibold text-emerald-700 text-center">
+                    {{ session('success') }}
                 </div>
             @endif
 
@@ -116,7 +124,6 @@
             <form id="pin-login-form" x-ref="pinForm" action="{{ route('admin.login.post') }}" method="POST">
                 @csrf
                 <input type="hidden" name="pin" id="pin-input" x-ref="pinInput" value="">
-                <input type="hidden" name="remember" value="1">
             </form>
 
             <!-- 6 Visual Indicator Slots -->

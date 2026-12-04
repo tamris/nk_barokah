@@ -217,7 +217,6 @@
                                     <td class="py-4 px-5 whitespace-nowrap">
                                         @if($isOwner ?? false)
                                             <span class="text-[13px] font-medium text-slate-800" x-text="b.date_short"></span>
-                                            <span class="text-[11px] font-medium text-slate-400 ml-1.5" x-text="b.time"></span>
                                         @else
                                             <div class="space-y-1 text-[11.5px]">
                                                 <div class="flex items-center gap-1.5">

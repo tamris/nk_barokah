@@ -145,6 +145,10 @@ class BookingFinanceController extends Controller
     {
         $booking = Booking::with('addons')->findOrFail($id);
 
+        if (!Auth::user()?->isOwner() && !in_array($booking->status, ['confirmed', 'completed'], true)) {
+            abort(403, 'Field staff can only modify confirmed bookings.');
+        }
+
         if ($booking->status === 'completed') {
             return redirect()->route('admin.bookings.index', ['booking_id' => $booking->id])
                 ->with('error', "Item tidak dapat ditambahkan karena acara pesanan #{$booking->invoice_number} sudah berstatus SELESAI (Completed).");
