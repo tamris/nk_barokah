@@ -431,7 +431,7 @@
 
                     <div class="pt-3 border-t border-[#F0F4F2] flex items-center justify-end">
                         <button type="submit"
-                                class="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold transition shadow-pill cursor-pointer">
+                                class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-full bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold transition shadow-pill cursor-pointer">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M5 13l4 4L19 7"/></svg>
                             <span>{{ __('admin.settings.save_policy') }}</span>
                         </button>
@@ -502,7 +502,7 @@
 
                     <div class="pt-2 border-t border-[#F0F4F2] flex items-center justify-end">
                         <button type="submit"
-                                class="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold transition shadow-pill cursor-pointer">
+                                class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-full bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold transition shadow-pill cursor-pointer">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M5 13l4 4L19 7"/></svg>
                             <span>{{ __('admin.settings.save_banks') }}</span>
                         </button>
@@ -514,13 +514,13 @@
             @php
                 $hasGoogleConfig = !empty($settings['google_sheet_id']) || !empty($settings['google_calendar_id']);
             @endphp
-            <div class="lg:col-span-12 bg-white rounded-[28px] p-6 sm:p-7 shadow-card border border-[#EDF2F0] space-y-5">
+            <div class="lg:col-span-12 bg-white rounded-[28px] p-5 sm:p-7 shadow-card border border-[#EDF2F0] space-y-5">
                 <div class="flex items-center justify-between gap-3 pb-4 border-b border-[#F0F4F2]">
-                    <div class="flex items-center gap-3">
+                    <div class="flex items-center gap-3 min-w-0">
                         <div class="w-9 h-9 rounded-2xl bg-sky-50 text-sky-600 flex items-center justify-center font-bold text-sm border border-sky-100 shrink-0">
                             G
                         </div>
-                        <h2 class="text-base font-bold text-slate-900">{{ __('admin.settings.google_title') }}</h2>
+                        <h2 class="text-sm sm:text-base font-bold text-slate-900 leading-snug">{{ __('admin.settings.google_title') }}</h2>
                     </div>
                     <span class="px-3 py-1 rounded-full text-[11px] font-bold border shrink-0 {{ $hasGoogleConfig ? 'text-emerald-700 bg-emerald-50 border-emerald-200' : 'text-slate-500 bg-slate-100 border-slate-200' }}">
                         {{ $hasGoogleConfig ? __('admin.settings.connected') : 'Not Set' }}
@@ -556,14 +556,14 @@
                         </div>
                     </div>
 
-                    <div class="pt-3 border-t border-[#F0F4F2] flex flex-wrap items-center justify-end gap-2.5">
+                    <div class="pt-3 border-t border-[#F0F4F2] flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5">
                         <button type="submit" form="google-sync-all-form"
-                                class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-[#F6F8F7] hover:bg-[#EAF0EE] border border-[#DCE5E2] text-slate-700 text-xs font-bold transition cursor-pointer">
+                                class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-[#F6F8F7] hover:bg-[#EAF0EE] border border-[#DCE5E2] text-slate-700 text-xs font-bold transition cursor-pointer">
                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
                             <span>{{ __('admin.settings.sync_now') }}</span>
                         </button>
                         <button type="submit"
-                                class="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-full bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold transition shadow-pill cursor-pointer">
+                                class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-full bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold transition shadow-pill cursor-pointer">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M5 13l4 4L19 7"/></svg>
                             <span>{{ __('admin.settings.save_google') }}</span>
                         </button>
@@ -599,7 +599,7 @@
 
                         <div class="pt-3 border-t border-[#F0F4F2] flex items-center justify-end">
                             <button type="submit"
-                                    class="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-full bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold transition shadow-xs cursor-pointer">
+                                    class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-full bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold transition shadow-xs cursor-pointer">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M5 13l4 4L19 7"/></svg>
                                 <span>{{ __('admin.settings.update_owner_pin') }}</span>
                             </button>
@@ -666,7 +666,7 @@
 
                         <div class="pt-3 border-t border-[#F0F4F2] flex items-center justify-end">
                             <button type="submit"
-                                    class="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-full bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold transition shadow-xs cursor-pointer">
+                                    class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-full bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold transition shadow-xs cursor-pointer">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M5 13l4 4L19 7"/></svg>
                                 <span>{{ __('admin.settings.save_staff_access') }}</span>
                             </button>

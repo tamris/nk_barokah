@@ -249,7 +249,7 @@ class CashFlowAndExcelTest extends TestCase
 
         $this->actingAs($staff)->get(route('admin.bookings.index'))
             ->assertOk()
-            ->assertDontSee('Download Excel (.xlsx)');
+            ->assertDontSee('Download Excel');
     }
 
     public function test_excel_export_succeeds_cleanly_when_database_is_completely_empty(): void

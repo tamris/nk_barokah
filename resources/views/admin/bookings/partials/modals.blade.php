@@ -274,6 +274,10 @@
                        x-text="packageModal.is_public ? '{{ __('admin.services.visibility_public_hint') }}' : '{{ __('admin.services.visibility_internal_hint') }}'"></p>
                 </div>
 
+                <p x-show="addonModal.formError" x-cloak
+                   class="text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200/80 rounded-2xl px-3.5 py-2.5"
+                   x-text="addonModal.formError"></p>
+
                 <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-[#EFF4F2]">
                     <button type="button" @click="closePackageModal()"
                             class="px-5 py-2.5 rounded-full border border-[#DCE5E2] text-slate-700 font-semibold text-xs hover:bg-slate-50 transition cursor-pointer">
@@ -332,7 +336,7 @@
             </div>
 
             <!-- Form -->
-            <form :action="addonModal.action" method="POST" class="space-y-4">
+            <form :action="addonModal.action" method="POST" @submit="validateAddonModalSubmit($event)" class="space-y-4">
                 @csrf
                 <template x-if="addonModal.isEdit">
                     <input type="hidden" name="_method" value="PUT">
@@ -345,13 +349,110 @@
                            class="w-full px-4 py-2.5 rounded-2xl border border-[#E2EAE7] bg-[#FBFDFD] text-slate-900 placeholder:text-slate-400 text-xs sm:text-sm font-medium focus:outline-none focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-500/20 transition">
                 </div>
 
+                <!-- Category Selector (Synced with Public Booking Form Tabs) -->
+                <div class="relative" @click.away="addonModal.categoryMenuOpen = false">
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">{{ __('admin.services.category_label') }} <span class="text-rose-500">*</span></label>
+                    <input type="hidden" name="category" :value="addonModal.category">
+                    <button type="button"
+                            @click="addonModal.categoryMenuOpen = !addonModal.categoryMenuOpen; addonModal.unitMenuOpen = false"
+                            class="w-full px-4 py-2.5 rounded-2xl border border-[#E2EAE7] bg-[#FBFDFD] hover:bg-white text-xs sm:text-sm font-medium flex items-center justify-between gap-2 focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 transition cursor-pointer">
+                        <span :class="addonModal.category ? 'text-slate-900' : 'text-slate-400'"
+                              x-text="selectedAddonCategoryLabel || '{{ __('admin.services.category_placeholder') }}'"></span>
+                        <svg class="w-4 h-4 text-slate-400 transition-transform duration-150 shrink-0"
+                             :class="addonModal.categoryMenuOpen ? 'rotate-180 text-brand-600' : ''"
+                             fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                        </svg>
+                    </button>
+                    <div x-show="addonModal.categoryMenuOpen"
+                         x-transition:enter="transition ease-out duration-150"
+                         x-transition:enter-start="opacity-0 -translate-y-1 scale-95"
+                         x-transition:enter-end="opacity-100 translate-y-0 scale-100"
+                         x-transition:leave="transition ease-in duration-100"
+                         x-transition:leave-start="opacity-100 translate-y-0 scale-100"
+                         x-transition:leave-end="opacity-0 -translate-y-1 scale-95"
+                         class="absolute left-0 right-0 mt-1.5 bg-white rounded-2xl border border-[#E2EAE7] shadow-xl p-1.5 z-30 space-y-0.5 max-h-56 overflow-y-auto"
+                         x-cloak>
+                        <template x-for="cat in addonCategories" :key="cat.key">
+                            <button type="button"
+                                    @click="selectAddonCategory(cat.key)"
+                                    :class="addonModal.category === cat.key ? 'bg-brand-50 text-brand-700 font-bold' : 'text-slate-700 hover:bg-[#F6F8F7] font-medium'"
+                                    class="w-full px-3 py-2 rounded-xl text-left text-xs flex items-center justify-between transition cursor-pointer">
+                                <span x-text="cat.label"></span>
+                                <svg x-show="addonModal.category === cat.key" class="w-3.5 h-3.5 text-brand-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" d="M5 13l4 4L19 7"/>
+                                </svg>
+                            </button>
+                        </template>
+                    </div>
+                    <p class="text-[10px] text-slate-400 mt-1">{{ __('admin.services.category_hint') }}</p>
+                </div>
+
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">Unit Measurement <span class="text-rose-500">*</span></label>
-                        <input type="text" name="unit" x-model="addonModal.unit" required
-                               placeholder="e.g. unit, set, pcs, meter"
-                               class="w-full px-4 py-2.5 rounded-2xl border border-[#E2EAE7] bg-[#FBFDFD] text-slate-900 placeholder:text-slate-400 text-xs sm:text-sm font-medium focus:outline-none focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-500/20 transition">
-                        <p class="text-[10px] text-slate-400 mt-1">E.g., "pcs", "set", "unit", "meter".</p>
+                    <div class="relative" @click.away="addonModal.unitMenuOpen = false">
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider">Unit Measurement <span class="text-rose-500">*</span></label>
+                            <button type="button"
+                                    x-show="addonModal.isCustomUnit"
+                                    @click="addonModal.isCustomUnit = false; addonModal.unit = ''; addonModal.unitMenuOpen = true"
+                                    class="text-[10px] font-bold text-brand-600 hover:underline cursor-pointer">
+                                {{ __('admin.services.unit_preset_btn') }}
+                            </button>
+                        </div>
+
+                        <!-- Preset Unit Dropdown -->
+                        <template x-if="!addonModal.isCustomUnit">
+                            <div class="relative">
+                                <input type="hidden" name="unit" :value="addonModal.unit">
+                                <button type="button"
+                                        @click="addonModal.unitMenuOpen = !addonModal.unitMenuOpen; addonModal.categoryMenuOpen = false"
+                                        class="w-full px-4 py-2.5 rounded-2xl border border-[#E2EAE7] bg-[#FBFDFD] hover:bg-white text-xs sm:text-sm font-medium flex items-center justify-between gap-2 focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 transition cursor-pointer">
+                                    <span :class="addonModal.unit ? 'text-slate-900' : 'text-slate-400'"
+                                          x-text="addonModal.unit || '{{ __('admin.services.unit_placeholder') }}'"></span>
+                                    <svg class="w-4 h-4 text-slate-400 transition-transform duration-150 shrink-0"
+                                         :class="addonModal.unitMenuOpen ? 'rotate-180 text-brand-600' : ''"
+                                         fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                                    </svg>
+                                </button>
+                                <div x-show="addonModal.unitMenuOpen"
+                                     x-transition:enter="transition ease-out duration-150"
+                                     x-transition:enter-start="opacity-0 translate-y-1 scale-95"
+                                     x-transition:enter-end="opacity-100 translate-y-0 scale-100"
+                                     x-transition:leave="transition ease-in duration-100"
+                                     x-transition:leave-start="opacity-100 translate-y-0 scale-100"
+                                     x-transition:leave-end="opacity-0 translate-y-1 scale-95"
+                                     class="absolute left-0 right-0 bottom-full mb-1.5 bg-white rounded-2xl border border-[#E2EAE7] shadow-xl p-1.5 z-40 space-y-0.5 max-h-56 overflow-y-auto"
+                                     x-cloak>
+                                    <template x-for="u in addonUnitPresets" :key="u">
+                                        <button type="button"
+                                                @click="selectAddonUnit(u)"
+                                                :class="addonModal.unit === u ? 'bg-brand-50 text-brand-700 font-bold' : 'text-slate-700 hover:bg-[#F6F8F7] font-medium'"
+                                                class="w-full px-3 py-2 rounded-xl text-left text-xs flex items-center justify-between transition cursor-pointer">
+                                            <span x-text="u"></span>
+                                            <svg x-show="addonModal.unit === u" class="w-3.5 h-3.5 text-brand-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" d="M5 13l4 4L19 7"/>
+                                            </svg>
+                                        </button>
+                                    </template>
+                                    <div class="border-t border-[#EFF4F2] my-1 pt-1">
+                                        <button type="button"
+                                                @click="selectCustomAddonUnit()"
+                                                class="w-full px-3 py-2 rounded-xl text-left text-xs font-semibold text-brand-600 hover:bg-brand-50 transition cursor-pointer">
+                                            {{ __('admin.services.unit_custom_option') }}
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </template>
+
+                        <!-- Custom Unit Fallback Input -->
+                        <template x-if="addonModal.isCustomUnit">
+                            <input type="text" name="unit" x-model="addonModal.unit" required
+                                   placeholder="{{ __('admin.services.unit_custom_ph') }}"
+                                   class="w-full px-4 py-2.5 rounded-2xl border border-[#E2EAE7] bg-[#FBFDFD] text-slate-900 placeholder:text-slate-400 text-xs sm:text-sm font-medium focus:outline-none focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-500/20 transition">
+                        </template>
+                        <p class="text-[10px] text-slate-400 mt-1">E.g., "pcs", "set", "unit", "meter", "hari".</p>
                     </div>
 
                     <div>
@@ -371,6 +472,10 @@
                         <p class="text-[10px] text-slate-400 mt-1">Cost per individual unit.</p>
                     </div>
                 </div>
+
+                <p x-show="addonModal.formError" x-cloak
+                   class="text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200/80 rounded-2xl px-3.5 py-2.5"
+                   x-text="addonModal.formError"></p>
 
                 <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-[#EFF4F2]">
                     <button type="button" @click="closeAddonModal()"

@@ -81,7 +81,10 @@ class AdminDashboardService
             ->orderBy('base_price')
             ->get();
 
-        $addons = Addon::orderBy('name')->get();
+        $addons = Addon::withCount('bookingAddons')
+            ->orderBy('category')
+            ->orderBy('name')
+            ->get();
         $today = Carbon::today();
 
         $cashFlowPayload = $isOwner
@@ -447,21 +450,35 @@ class AdminDashboardService
             'is_active'       => (bool) $p->is_active,
             'is_public'       => (bool) ($p->is_public ?? true),
             'booked_count'    => (int) $p->bookings_count,
+            'can_delete'      => (int) $p->bookings_count === 0,
             'toggle_url'      => route('admin.packages.toggle', $p->id),
+            'delete_url'      => route('admin.packages.destroy', $p->id),
         ])->values();
     }
 
     private function formatAddons(Collection $addons): Collection
     {
-        return $addons->map(fn (Addon $a) => [
-            'id'              => $a->id,
-            'name'            => $a->name,
-            'unit'            => $a->unit ?: 'unit',
-            'price'           => (float) $a->unit_price,
-            'price_formatted' => 'Rp ' . number_format((float) $a->unit_price, 0, ',', '.'),
-            'is_active'       => (bool) $a->is_active,
-            'toggle_url'      => route('admin.addons.toggle', $a->id),
-        ])->values();
+        return $addons->map(function (Addon $a) {
+            $category = ($a->category && isset(Addon::CATEGORIES[$a->category]))
+                ? $a->category
+                : Addon::inferCategoryFromName($a->name);
+            $usedCount = (int) ($a->booking_addons_count ?? 0);
+
+            return [
+                'id'              => $a->id,
+                'name'            => $a->name,
+                'category'        => $category,
+                'category_label'  => Addon::CATEGORIES[$category] ?? 'Tenda & Lampu',
+                'unit'            => $a->unit ?: 'unit',
+                'price'           => (float) $a->unit_price,
+                'price_formatted' => 'Rp ' . number_format((float) $a->unit_price, 0, ',', '.'),
+                'is_active'       => (bool) $a->is_active,
+                'used_count'      => $usedCount,
+                'can_delete'      => $usedCount === 0,
+                'toggle_url'      => route('admin.addons.toggle', $a->id),
+                'delete_url'      => route('admin.addons.destroy', $a->id),
+            ];
+        })->values();
     }
 
     private function formatAllCrewWages(Collection $allBookings, string $locale): Collection

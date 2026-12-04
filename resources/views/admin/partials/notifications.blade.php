@@ -41,19 +41,17 @@
                          x-cloak>
 
                         <!-- Header Dropdown -->
-                        <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-                            <div>
+                        <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                            <div class="min-w-0">
                                 <h3 class="text-xs font-bold text-slate-900 tracking-tight">{{ ($isOwner ?? false) ? __('admin.notifications.title') : __('admin.notifications.tab_field') }}</h3>
                                 <p class="text-[10px] text-slate-400">{{ __('admin.notifications.subtitle') }}</p>
                             </div>
-                            @if($isOwner ?? false)
-                                <span class="text-[10.5px] font-bold px-2.5 py-0.5 rounded-full border"
-                                      :class="$store.notifs.urgent_count > 0 ? 'text-rose-700 bg-rose-50 border-rose-200' : 'text-teal-700 bg-teal-50 border-teal-200'"
-                                      x-text="$store.notifs.urgent_count > 0 ? ($store.notifs.urgent_count + ' {{ __('admin.notifications.tab_action') }}') : '{{ __('admin.notifications.all_caught_up') }}'"></span>
-                            @else
-                                <span class="text-[10.5px] font-bold px-2.5 py-0.5 rounded-full text-teal-700 bg-teal-50 border border-teal-200"
-                                      x-text="$store.notifs.field_count + ' {{ __('admin.services.active') }}'"></span>
-                            @endif
+                            <button type="button"
+                                    @click="notifOpen = false"
+                                    aria-label="{{ __('admin.nav.close') }}"
+                                    class="w-7 h-7 rounded-full bg-[#F4F7F6] hover:bg-[#EAF0EE] text-slate-400 hover:text-slate-700 flex items-center justify-center transition cursor-pointer shrink-0">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M6 18L18 6M6 6l12 12"/></svg>
+                            </button>
                         </div>
 
                         @if($isOwner ?? false)

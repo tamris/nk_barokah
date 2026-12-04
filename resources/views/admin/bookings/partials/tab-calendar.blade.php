@@ -41,11 +41,11 @@
                         </button>
                     </div>
 
-                    <!-- Tombol Today (tampil di mobile di Row 1 sebelah kanan agar praktis) -->
+                    <!-- Tombol Today (menempel langsung dengan Navigator Bulan) -->
                     <button type="button"
                             @click="goToTodayCalendar()"
                             :class="(calYear === currentRealYear && calMonth === currentRealMonth) ? 'bg-[#F4F7F6] text-slate-400 border-[#E5ECE9] cursor-default' : 'bg-white hover:bg-[#F4F7F6] text-slate-700 border-[#E5ECE9] cursor-pointer shadow-2xs active:scale-95'"
-                            class="lg:hidden px-3 py-1.5 rounded-xl border text-xs font-semibold transition shrink-0">
+                            class="px-3 py-1.5 lg:py-2 rounded-xl border text-xs font-semibold transition shrink-0">
                         {{ __('admin.calendar.today') }}
                     </button>
                 </div>
@@ -94,14 +94,6 @@
                             @endif
                         </div>
                     </div>
-
-                    <!-- Tombol Today (hanya tampil di desktop di sebelah view dropdown) -->
-                    <button type="button"
-                            @click="goToTodayCalendar()"
-                            :class="(calYear === currentRealYear && calMonth === currentRealMonth) ? 'bg-[#F4F7F6] text-slate-400 border-[#E5ECE9] cursor-default' : 'bg-white hover:bg-[#F4F7F6] text-slate-700 border-[#E5ECE9] cursor-pointer shadow-2xs active:scale-95'"
-                            class="hidden lg:inline-flex px-3 py-2 rounded-xl border text-xs font-semibold transition shrink-0">
-                        {{ __('admin.calendar.today') }}
-                    </button>
 
                     <!-- View Switcher Dropdown (Monthly View vs Agenda List) -->
                     <div class="relative w-full sm:w-auto" @click.away="calendarViewOpen = false">

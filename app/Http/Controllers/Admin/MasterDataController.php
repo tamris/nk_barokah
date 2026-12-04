@@ -70,9 +70,30 @@ class MasterDataController extends Controller
         $package = Package::findOrFail($id);
         $package->update(['is_active' => !$package->is_active]);
 
-        $status = $package->is_active ? 'activated' : 'deactivated';
+        $status = $package->is_active ? 'restored to active catalog' : 'archived';
         return redirect()->route('admin.bookings.index', ['tab' => 'services', 'subtab' => 'packages'])
             ->with('success', "Package \"{$package->name}\" {$status} successfully.");
+    }
+
+    public function destroyPackage($id)
+    {
+        $package = Package::findOrFail($id);
+
+        if (in_array($package->slug, ['custom-alat-saja', 'custom-paket-vendor'], true)) {
+            return redirect()->route('admin.bookings.index', ['tab' => 'services', 'subtab' => 'packages'])
+                ->with('error', 'System packages cannot be deleted.');
+        }
+
+        if ($package->bookings()->exists()) {
+            return redirect()->route('admin.bookings.index', ['tab' => 'services', 'subtab' => 'packages'])
+                ->with('error', "Package \"{$package->name}\" cannot be permanently deleted because it is used in existing bookings. Please archive it instead.");
+        }
+
+        $name = $package->name;
+        $package->delete();
+
+        return redirect()->route('admin.bookings.index', ['tab' => 'services', 'subtab' => 'packages'])
+            ->with('success', "Package \"{$name}\" permanently deleted.");
     }
 
     public function storeAddon(Request $request)
@@ -82,12 +103,18 @@ class MasterDataController extends Controller
             $request->merge(['unit_price' => $cleanPrice !== '' ? (float) $cleanPrice : 0]);
         }
 
+        $validCategories = implode(',', array_keys(Addon::CATEGORIES));
+
         $validated = $request->validate([
             'name'       => ['required', 'string', 'max:100'],
+            'category'   => ['nullable', 'string', 'in:' . $validCategories],
             'unit'       => ['required', 'string', 'max:50'],
             'unit_price' => ['required', 'numeric', 'min:0'],
         ]);
 
+        $validated['category'] = !empty($validated['category'])
+            ? $validated['category']
+            : Addon::inferCategoryFromName($validated['name']);
         $validated['is_active'] = true;
 
         Addon::create($validated);
@@ -105,11 +132,18 @@ class MasterDataController extends Controller
             $request->merge(['unit_price' => $cleanPrice !== '' ? (float) $cleanPrice : 0]);
         }
 
+        $validCategories = implode(',', array_keys(Addon::CATEGORIES));
+
         $validated = $request->validate([
             'name'       => ['required', 'string', 'max:100'],
+            'category'   => ['nullable', 'string', 'in:' . $validCategories],
             'unit'       => ['required', 'string', 'max:50'],
             'unit_price' => ['required', 'numeric', 'min:0'],
         ]);
+
+        if (empty($validated['category'])) {
+            $validated['category'] = $addon->category ?: Addon::inferCategoryFromName($validated['name']);
+        }
 
         $addon->update($validated);
 
@@ -122,9 +156,25 @@ class MasterDataController extends Controller
         $addon = Addon::findOrFail($id);
         $addon->update(['is_active' => !$addon->is_active]);
 
-        $status = $addon->is_active ? 'activated' : 'hidden';
+        $status = $addon->is_active ? 'restored to active catalog' : 'archived';
         return redirect()->route('admin.bookings.index', ['tab' => 'services', 'subtab' => 'addons'])
             ->with('success', "Add-on \"{$addon->name}\" is now {$status}.");
+    }
+
+    public function destroyAddon($id)
+    {
+        $addon = Addon::findOrFail($id);
+
+        if ($addon->bookingAddons()->exists()) {
+            return redirect()->route('admin.bookings.index', ['tab' => 'services', 'subtab' => 'addons'])
+                ->with('error', "Add-on \"{$addon->name}\" cannot be permanently deleted because it is used in existing bookings. Please archive it instead.");
+        }
+
+        $name = $addon->name;
+        $addon->delete();
+
+        return redirect()->route('admin.bookings.index', ['tab' => 'services', 'subtab' => 'addons'])
+            ->with('success', "Add-on \"{$name}\" permanently deleted.");
     }
 }
 

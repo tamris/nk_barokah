@@ -67,34 +67,39 @@ class DatabaseSeeder extends Seeder
 
         // 20 Master Add-ons Resmi Sesuai Pricelist 2026 NK Barokah
         $addons = [
-            // Kursi
+            // Kursi & Meja
             [
                 'name'       => 'Kursi Plastik + Cover',
+                'category'   => 'kursi_meja',
                 'unit'       => 'pcs',
                 'unit_price' => 10000,
                 'is_active'  => true,
             ],
             [
                 'name'       => 'Kursi Banquet / Futura + Cover',
+                'category'   => 'kursi_meja',
                 'unit'       => 'pcs',
                 'unit_price' => 15000,
                 'is_active'  => true,
             ],
-            // Kipas & Blower
+            // Kipas & Pendingin
             [
                 'name'       => 'Kipas Tempel',
+                'category'   => 'kipas',
                 'unit'       => 'unit',
                 'unit_price' => 150000,
                 'is_active'  => true,
             ],
             [
                 'name'       => 'Kipas Stand',
+                'category'   => 'kipas',
                 'unit'       => 'unit',
                 'unit_price' => 250000,
                 'is_active'  => true,
             ],
             [
                 'name'       => 'Kipas Blower Air',
+                'category'   => 'kipas',
                 'unit'       => 'unit',
                 'unit_price' => 400000,
                 'is_active'  => true,
@@ -102,24 +107,28 @@ class DatabaseSeeder extends Seeder
             // Panggung & Flooring
             [
                 'name'       => 'Panggung 4x3',
+                'category'   => 'panggung',
                 'unit'       => 'unit',
                 'unit_price' => 450000,
                 'is_active'  => true,
             ],
             [
                 'name'       => 'Panggung 6x3',
+                'category'   => 'panggung',
                 'unit'       => 'unit',
                 'unit_price' => 650000,
                 'is_active'  => true,
             ],
             [
                 'name'       => 'Panggung 8x3',
+                'category'   => 'panggung',
                 'unit'       => 'unit',
                 'unit_price' => 850000,
                 'is_active'  => true,
             ],
             [
                 'name'       => 'Flooring (15cm & 20cm)',
+                'category'   => 'panggung',
                 'unit'       => 'meter',
                 'unit_price' => 35000,
                 'is_active'  => true,
@@ -127,12 +136,14 @@ class DatabaseSeeder extends Seeder
             // Meja
             [
                 'name'       => 'Meja Kotak + Taplak',
+                'category'   => 'kursi_meja',
                 'unit'       => 'unit',
                 'unit_price' => 35000,
                 'is_active'  => true,
             ],
             [
                 'name'       => 'Meja Bulat + Taplak',
+                'category'   => 'kursi_meja',
                 'unit'       => 'unit',
                 'unit_price' => 60000,
                 'is_active'  => true,
@@ -140,18 +151,21 @@ class DatabaseSeeder extends Seeder
             // Perlengkapan & Dekoratif
             [
                 'name'       => 'Karpet Jalan / Venue',
+                'category'   => 'panggung',
                 'unit'       => 'meter',
                 'unit_price' => 10000,
                 'is_active'  => true,
             ],
             [
                 'name'       => 'Lampu Tambahan',
+                'category'   => 'tenda',
                 'unit'       => 'pcs',
                 'unit_price' => 50000,
                 'is_active'  => true,
             ],
             [
                 'name'       => 'Cover Dinding Tenda',
+                'category'   => 'tenda',
                 'unit'       => 'pcs',
                 'unit_price' => 30000,
                 'is_active'  => true,
@@ -159,12 +173,14 @@ class DatabaseSeeder extends Seeder
             // Sound System & Genset
             [
                 'name'       => 'Sound Biasa + Genset',
+                'category'   => 'sound',
                 'unit'       => 'hari',
                 'unit_price' => 1200000,
                 'is_active'  => true,
             ],
             [
                 'name'       => 'Sound Band + Genset',
+                'category'   => 'sound',
                 'unit'       => 'hari',
                 'unit_price' => 1700000,
                 'is_active'  => true,
@@ -172,12 +188,14 @@ class DatabaseSeeder extends Seeder
             // Prasmanan & Pondokan
             [
                 'name'       => 'Set Prasmanan Lengkap (200 Porsi)',
+                'category'   => 'prasmanan',
                 'unit'       => 'set',
                 'unit_price' => 1300000,
                 'is_active'  => true,
             ],
             [
                 'name'       => 'Pondokan Gubukan',
+                'category'   => 'prasmanan',
                 'unit'       => 'pcs',
                 'unit_price' => 100000,
                 'is_active'  => true,
@@ -185,12 +203,14 @@ class DatabaseSeeder extends Seeder
             // Tambahan Tenda
             [
                 'name'       => 'Tambahan Tenda per Set (Inc. Meja & Kursi)',
+                'category'   => 'tenda',
                 'unit'       => 'set',
                 'unit_price' => 1750000,
                 'is_active'  => true,
             ],
             [
                 'name'       => 'Tambahan Tenda Polos',
+                'category'   => 'tenda',
                 'unit'       => 'meter',
                 'unit_price' => 55000,
                 'is_active'  => true,

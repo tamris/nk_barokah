@@ -75,10 +75,12 @@ Route::prefix('admin')->name('admin.')->middleware('admin.locale')->group(functi
             Route::post('/packages', [MasterDataController::class, 'storePackage'])->name('packages.store');
             Route::put('/packages/{id}', [MasterDataController::class, 'updatePackage'])->name('packages.update');
             Route::patch('/packages/{id}/toggle', [MasterDataController::class, 'togglePackage'])->name('packages.toggle');
+            Route::delete('/packages/{id}', [MasterDataController::class, 'destroyPackage'])->name('packages.destroy');
 
             Route::post('/addons', [MasterDataController::class, 'storeAddon'])->name('addons.store');
             Route::put('/addons/{id}', [MasterDataController::class, 'updateAddon'])->name('addons.update');
             Route::patch('/addons/{id}/toggle', [MasterDataController::class, 'toggleAddon'])->name('addons.toggle');
+            Route::delete('/addons/{id}', [MasterDataController::class, 'destroyAddon'])->name('addons.destroy');
 
             // Settings & System Sync
             Route::post('/settings/update-rules', [AdminSettingsController::class, 'updateBusinessRules'])->name('settings.update_rules');

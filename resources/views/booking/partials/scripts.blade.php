@@ -219,15 +219,18 @@
             activeAddonCategory: 'all',
             agreedToTerms: false,
 
-            getAddonCategory(name) {
-                const n = (name || '').toLowerCase();
-                if (n.includes('kursi') || n.includes('meja')) return 'kursi_meja';
-                if (n.includes('kipas') || n.includes('blower')) return 'kipas';
-                if (n.includes('panggung') || n.includes('flooring') || n.includes('karpet')) return 'panggung';
-                if (n.includes('sound')) return 'sound';
+            getAddonCategory(addonOrName) {
+                if (addonOrName && typeof addonOrName === 'object' && addonOrName.category) {
+                    return addonOrName.category;
+                }
+                const n = (typeof addonOrName === 'string' ? addonOrName : (addonOrName?.name || '')).toLowerCase();
+                if (n.includes('tambahan tenda') || n.includes('cover dinding') || n.includes('lampu')) return 'tenda';
+                if (n.includes('sound') || n.includes('genset')) return 'sound';
                 if (n.includes('prasmanan') || n.includes('pondokan')) return 'prasmanan';
-                if (n.includes('tenda') || n.includes('lampu') || n.includes('cover')) return 'tenda';
-                return 'lainnya';
+                if (n.includes('panggung') || n.includes('flooring') || n.includes('karpet')) return 'panggung';
+                if (n.includes('kipas') || n.includes('blower') || n.includes('ac ') || n.includes('pendingin')) return 'kipas';
+                if (n.includes('kursi') || n.includes('meja')) return 'kursi_meja';
+                return 'tenda';
             },
 
             // Inline Reactive Form Validation Errors

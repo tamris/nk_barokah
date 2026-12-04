@@ -170,7 +170,7 @@
                             <button type="button" @click="activeAddonCategory = 'kipas'"
                                     class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition whitespace-nowrap cursor-pointer active:scale-95"
                                     :class="activeAddonCategory === 'kipas' ? 'bg-brand-600 text-white shadow-xs' : 'bg-slate-100 hover:bg-slate-200 text-slate-600'">
-                                Kipas & Blower
+                                Kipas &amp; Pendingin
                             </button>
                             <button type="button" @click="activeAddonCategory = 'panggung'"
                                     class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition whitespace-nowrap cursor-pointer active:scale-95"
@@ -197,7 +197,7 @@
                         <!-- 2-Column Responsive Compact Grid for Add-ons -->
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
                             <template x-for="(addon, idx) in addons" :key="addon.id">
-                                <div x-show="activeAddonCategory === 'all' || getAddonCategory(addon.name) === activeAddonCategory"
+                                <div x-show="activeAddonCategory === 'all' || getAddonCategory(addon) === activeAddonCategory"
                                      class="py-2 px-3 rounded-xl border transition flex items-center justify-between gap-2.5 text-xs select-none"
                                      :class="addon.selectedQty > 0 
                                          ? 'bg-brand-50/50 border-brand-300 ring-1 ring-brand-400/20 shadow-2xs' 

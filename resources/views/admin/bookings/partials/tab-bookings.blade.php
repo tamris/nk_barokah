@@ -69,49 +69,50 @@
                            class="w-full bg-transparent pl-10 pr-4 py-2.5 text-xs text-slate-700 placeholder-slate-400 focus:outline-none">
                 </div>
 
-                <div class="relative" @click.away="statusMenuOpen = false">
-                    <button type="button"
-                            @click="statusMenuOpen = !statusMenuOpen; serviceMenuOpen = false"
-                            class="inline-flex items-center justify-between gap-4 bg-white hover:bg-[#FAFDFC] rounded-full border border-[#E7EEEC] shadow-[0_2px_8px_rgba(0,0,0,0.02)] px-4 py-2.5 text-xs font-medium text-slate-700 transition min-w-[148px]">
-                        <span class="inline-flex items-center gap-2">
-                            <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4h18M6 12h12M10 20h4"/>
+                <div class="grid grid-cols-2 gap-2.5 w-full sm:flex sm:items-center sm:w-auto sm:gap-3">
+                    <div class="relative w-full sm:w-auto" @click.away="statusMenuOpen = false">
+                        <button type="button"
+                                @click="statusMenuOpen = !statusMenuOpen; serviceMenuOpen = false"
+                                class="w-full sm:w-auto sm:min-w-[148px] inline-flex items-center justify-between gap-2 sm:gap-4 bg-white hover:bg-[#FAFDFC] rounded-full border border-[#E7EEEC] shadow-[0_2px_8px_rgba(0,0,0,0.02)] px-4 py-2.5 text-xs font-medium text-slate-700 transition cursor-pointer">
+                            <span class="inline-flex items-center gap-2 min-w-0">
+                                <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4h18M6 12h12M10 20h4"/>
+                                </svg>
+                                <span class="truncate" x-text="bookingFilter === 'all' ? '{{ ($isOwner ?? false) ? __('admin.bookings.all_status') : __('admin.bookings.all_surveys') }}' : ({{ ($isOwner ?? false) ? 'tStatus(bookingFilter)' : 'tSurveyFilter(bookingFilter)' }})"></span>
+                            </span>
+                            <svg class="w-3.5 h-3.5 text-slate-400 transition-transform shrink-0" :class="statusMenuOpen ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M19 9l-7 7-7-7"/>
                             </svg>
-                            <span x-text="bookingFilter === 'all' ? '{{ ($isOwner ?? false) ? __('admin.bookings.all_status') : __('admin.bookings.all_surveys') }}' : ({{ ($isOwner ?? false) ? 'tStatus(bookingFilter)' : 'tSurveyFilter(bookingFilter)' }})"></span>
-                        </span>
-                        <svg class="w-3.5 h-3.5 text-slate-400 transition-transform" :class="statusMenuOpen ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M19 9l-7 7-7-7"/>
-                        </svg>
-                    </button>
+                        </button>
 
-                    <div x-show="statusMenuOpen"
-                         class="absolute left-0 mt-2 w-44 bg-white rounded-2xl shadow-xl border border-[#EAF0EE] py-1.5 z-30"
-                         x-cloak>
-                        <template x-for="st in {{ ($isOwner ?? false) ? "['all', 'Inquiry', 'Confirmed', 'Complete', 'Cancelled']" : "['all', 'Scheduled', 'Done', 'No Survey']" }}" :key="st">
-                            <button type="button"
-                                    @click="bookingFilter = st; statusMenuOpen = false"
-                                    :class="bookingFilter === st ? 'bg-brand-50 text-brand-700 font-semibold' : 'text-slate-600 hover:bg-[#F6F8F7]'"
-                                    class="w-full text-left px-4 py-2 text-xs transition flex items-center justify-between">
-                                <span x-text="st === 'all' ? '{{ ($isOwner ?? false) ? __('admin.bookings.all_status') : __('admin.bookings.all_surveys') }}' : ({{ ($isOwner ?? false) ? 'tStatus(st)' : 'tSurveyFilter(st)' }})"></span>
-                                <span x-show="bookingFilter === st" class="text-brand-600">✓</span>
-                            </button>
-                        </template>
+                        <div x-show="statusMenuOpen"
+                             class="absolute left-0 mt-2 w-44 bg-white rounded-2xl shadow-xl border border-[#EAF0EE] py-1.5 z-30"
+                             x-cloak>
+                            <template x-for="st in {{ ($isOwner ?? false) ? "['all', 'Inquiry', 'Confirmed', 'Complete', 'Cancelled']" : "['all', 'Scheduled', 'Done', 'No Survey']" }}" :key="st">
+                                <button type="button"
+                                        @click="bookingFilter = st; statusMenuOpen = false"
+                                        :class="bookingFilter === st ? 'bg-brand-50 text-brand-700 font-semibold' : 'text-slate-600 hover:bg-[#F6F8F7]'"
+                                        class="w-full text-left px-4 py-2 text-xs transition flex items-center justify-between">
+                                    <span x-text="st === 'all' ? '{{ ($isOwner ?? false) ? __('admin.bookings.all_status') : __('admin.bookings.all_surveys') }}' : ({{ ($isOwner ?? false) ? 'tStatus(st)' : 'tSurveyFilter(st)' }})"></span>
+                                    <span x-show="bookingFilter === st" class="text-brand-600">✓</span>
+                                </button>
+                            </template>
+                        </div>
                     </div>
-                </div>
 
-                <div class="relative" @click.away="serviceMenuOpen = false">
-                    <button type="button"
-                            @click="serviceMenuOpen = !serviceMenuOpen; statusMenuOpen = false"
-                            class="inline-flex items-center justify-between gap-4 bg-white hover:bg-[#FAFDFC] rounded-full border border-[#E7EEEC] shadow-[0_2px_8px_rgba(0,0,0,0.02)] px-4 py-2.5 text-xs font-medium text-slate-700 transition min-w-[155px]">
-                        <span class="truncate max-w-[135px]" x-text="bookingServiceFilter === 'all' ? '{{ __('admin.bookings.all_services') }}' : bookingServiceFilter"></span>
-                        <svg class="w-3.5 h-3.5 text-slate-400 transition-transform shrink-0" :class="serviceMenuOpen ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M19 9l-7 7-7-7"/>
-                        </svg>
-                    </button>
+                    <div class="relative w-full sm:w-auto" @click.away="serviceMenuOpen = false">
+                        <button type="button"
+                                @click="serviceMenuOpen = !serviceMenuOpen; statusMenuOpen = false"
+                                class="w-full sm:w-auto sm:min-w-[155px] inline-flex items-center justify-between gap-2 sm:gap-4 bg-white hover:bg-[#FAFDFC] rounded-full border border-[#E7EEEC] shadow-[0_2px_8px_rgba(0,0,0,0.02)] px-4 py-2.5 text-xs font-medium text-slate-700 transition cursor-pointer">
+                            <span class="truncate sm:max-w-[135px]" x-text="bookingServiceFilter === 'all' ? '{{ __('admin.bookings.all_services') }}' : bookingServiceFilter"></span>
+                            <svg class="w-3.5 h-3.5 text-slate-400 transition-transform shrink-0" :class="serviceMenuOpen ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M19 9l-7 7-7-7"/>
+                            </svg>
+                        </button>
 
-                    <div x-show="serviceMenuOpen"
-                         class="absolute left-0 mt-2 w-56 bg-white rounded-2xl shadow-xl border border-[#EAF0EE] py-1.5 z-30"
-                         x-cloak>
+                        <div x-show="serviceMenuOpen"
+                             class="absolute right-0 sm:left-0 sm:right-auto mt-2 w-56 bg-white rounded-2xl shadow-xl border border-[#EAF0EE] py-1.5 z-30"
+                             x-cloak>
                         <button type="button"
                                 @click="bookingServiceFilter = 'all'; serviceMenuOpen = false"
                                 :class="bookingServiceFilter === 'all' ? 'bg-brand-50 text-brand-700 font-semibold' : 'text-slate-600 hover:bg-[#F6F8F7]'"
@@ -128,6 +129,7 @@
                                 <span x-show="bookingServiceFilter === srv" class="text-brand-600 shrink-0">✓</span>
                             </button>
                         </template>
+                        </div>
                     </div>
                 </div>
             </div>

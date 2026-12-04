@@ -11,6 +11,7 @@ document.addEventListener('alpine:init', () => {
         clientsList: config.clientsList || [],
         packagesList: config.packagesList || [],
         addonsList: config.addonsList || [],
+        addonCategories: Object.entries(config.addonCategories || {}).map(([key, label]) => ({ key, label })),
         crewWagesList: config.crewWagesList || [],
         liveMetrics: config.metrics || {},
         liveSyncUrl: config.liveSyncUrl || '',
@@ -419,6 +420,76 @@ document.addEventListener('alpine:init', () => {
 
         serviceSubTab: new URLSearchParams(window.location.search).get('subtab') || 'packages',
         serviceSearch: '',
+        packageFilter: 'active',
+        addonStatusFilter: 'active',
+        addonCategoryFilter: 'all',
+        addonCategoryMenuOpen: false,
+
+        get selectedAddonCategoryFilterLabel() {
+            if (this.addonCategoryFilter === 'all') {
+                const base = this.locale === 'id' ? 'Semua Kategori' : 'All Categories';
+                return `${base} (${this.addonCategoryCount('all')})`;
+            }
+            const found = (this.addonCategories || []).find(c => c.key === this.addonCategoryFilter);
+            const label = found ? found.label : this.addonCategoryFilter;
+            return `${label} (${this.addonCategoryCount(this.addonCategoryFilter)})`;
+        },
+
+        switchServiceSubTab(tab) {
+            this.serviceSubTab = tab;
+            this.packageFilter = 'active';
+            this.addonStatusFilter = 'active';
+            this.addonCategoryFilter = 'all';
+            this.addonCategoryMenuOpen = false;
+        },
+
+        get packageCounts() {
+            const list = this.packagesList || [];
+            return {
+                active: list.filter(p => p.is_active).length,
+                public: list.filter(p => p.is_active && p.is_public !== false).length,
+                internal: list.filter(p => p.is_active && p.is_public === false).length,
+                archived: list.filter(p => !p.is_active).length,
+            };
+        },
+        get filteredPackages() {
+            const q = (this.serviceSearch || '').trim().toLowerCase();
+            return (this.packagesList || []).filter(p => {
+                if (this.packageFilter === 'active' && !p.is_active) return false;
+                if (this.packageFilter === 'public' && (!p.is_active || p.is_public === false)) return false;
+                if (this.packageFilter === 'internal' && (!p.is_active || p.is_public !== false)) return false;
+                if (this.packageFilter === 'archived' && p.is_active) return false;
+                if (!q) return true;
+                return (p.name || '').toLowerCase().includes(q)
+                    || (p.description || '').toLowerCase().includes(q);
+            });
+        },
+        get addonCounts() {
+            const list = this.addonsList || [];
+            return {
+                active: list.filter(a => a.is_active).length,
+                archived: list.filter(a => !a.is_active).length,
+            };
+        },
+        get filteredAddons() {
+            const q = (this.serviceSearch || '').trim().toLowerCase();
+            return (this.addonsList || []).filter(a => {
+                if (this.addonStatusFilter === 'active' && !a.is_active) return false;
+                if (this.addonStatusFilter === 'archived' && a.is_active) return false;
+                if (this.addonCategoryFilter !== 'all' && (a.category || 'tenda') !== this.addonCategoryFilter) return false;
+                if (!q) return true;
+                return (a.name || '').toLowerCase().includes(q)
+                    || (a.unit || '').toLowerCase().includes(q)
+                    || (a.category_label || '').toLowerCase().includes(q);
+            });
+        },
+        addonCategoryCount(categoryKey) {
+            const list = (this.addonsList || []).filter(a =>
+                this.addonStatusFilter === 'archived' ? !a.is_active : a.is_active
+            );
+            if (categoryKey === 'all') return list.length;
+            return list.filter(a => (a.category || 'tenda') === categoryKey).length;
+        },
 
         packageModal: {
             open: false,
@@ -1034,27 +1105,80 @@ document.addEventListener('alpine:init', () => {
             return true;
         },
 
+        addonUnitPresets: ['unit', 'pcs', 'set', 'meter', 'hari', 'paket'],
         addonModal: {
             open: false,
             isEdit: false,
             id: null,
             name: '',
-            unit: 'unit',
+            category: '',
+            categoryMenuOpen: false,
+            unit: '',
+            unitMenuOpen: false,
+            isCustomUnit: false,
             unit_price: '',
             display_price: '',
+            formError: '',
             action: config.addonStoreUrl
+        },
+        get selectedAddonCategoryLabel() {
+            if (!this.addonModal.category) return '';
+            const found = (this.addonCategories || []).find(c => c.key === this.addonModal.category);
+            return found ? found.label : this.addonModal.category;
+        },
+        selectAddonCategory(key) {
+            this.addonModal.category = key;
+            this.addonModal.categoryMenuOpen = false;
+            this.addonModal.formError = '';
+        },
+        selectAddonUnit(u) {
+            this.addonModal.unit = u;
+            this.addonModal.isCustomUnit = false;
+            this.addonModal.unitMenuOpen = false;
+            this.addonModal.formError = '';
+        },
+        selectCustomAddonUnit() {
+            this.addonModal.unit = '';
+            this.addonModal.isCustomUnit = true;
+            this.addonModal.unitMenuOpen = false;
+            this.addonModal.formError = '';
+        },
+        validateAddonModalSubmit(e) {
+            this.addonModal.formError = '';
+            if (!this.addonModal.category) {
+                e.preventDefault();
+                this.addonModal.formError = this.locale === 'id'
+                    ? 'Silakan pilih kategori item terlebih dahulu.'
+                    : 'Please select a category first.';
+                return false;
+            }
+            if (!String(this.addonModal.unit || '').trim()) {
+                e.preventDefault();
+                this.addonModal.formError = this.locale === 'id'
+                    ? 'Silakan pilih atau isi satuan unit terlebih dahulu.'
+                    : 'Please select or enter a unit measurement first.';
+                return false;
+            }
+            return true;
         },
         openAddonModal(addon = null) {
             if (addon) {
                 const price = addon.price ? Math.round(Number(addon.price)) : 0;
+                const unitVal = addon.unit || 'unit';
+                const isPreset = this.addonUnitPresets.includes(unitVal);
                 this.addonModal = {
                     open: true,
                     isEdit: true,
                     id: addon.id,
                     name: addon.name || '',
-                    unit: addon.unit || 'unit',
+                    category: addon.category || 'tenda',
+                    categoryMenuOpen: false,
+                    unit: unitVal,
+                    unitMenuOpen: false,
+                    isCustomUnit: !isPreset,
                     unit_price: price || '',
                     display_price: price > 0 ? new Intl.NumberFormat('id-ID').format(price) : '',
+                    formError: '',
                     action: '/admin/addons/' + addon.id
                 };
             } else {
@@ -1063,9 +1187,14 @@ document.addEventListener('alpine:init', () => {
                     isEdit: false,
                     id: null,
                     name: '',
-                    unit: 'unit',
+                    category: '',
+                    categoryMenuOpen: false,
+                    unit: '',
+                    unitMenuOpen: false,
+                    isCustomUnit: false,
                     unit_price: '',
                     display_price: '',
+                    formError: '',
                     action: config.addonStoreUrl
                 };
             }
@@ -1085,6 +1214,8 @@ document.addEventListener('alpine:init', () => {
         },
         closeAddonModal() {
             this.addonModal.open = false;
+            this.addonModal.categoryMenuOpen = false;
+            this.addonModal.unitMenuOpen = false;
         },
 
         invoiceSearch: '',

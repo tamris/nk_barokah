@@ -21,6 +21,7 @@
         'clientsList' => $clientsPayload,
         'packagesList' => $isOwner ? $packagesPayload : [],
         'addonsList' => $addonsPayload,
+        'addonCategories' => \App\Models\Addon::CATEGORIES,
         'crewWagesList' => $isOwner ? ($crewWagesPayload ?? []) : [],
         'cashFlowTransactions' => $isOwner ? ($cashFlowPayload['transactions'] ?? []) : [],
         'cashFlowExcelBaseUrl' => $isOwner ? route('admin.finance.export_excel') : '',
