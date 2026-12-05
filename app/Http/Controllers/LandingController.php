@@ -55,7 +55,7 @@ class LandingController extends Controller
                 'title'  => 'VVIP Ombak, Benang & Ballroom',
                 'desc'   => 'Konstruksi tenda bentang lebar dengan plafon arsitektural khas NK Barokah — mulai dari VVIP Ombak/Gelombang, VVIP Benang, VIP Tirai, hingga konsep Ballroom Hitam & Full Putih.',
                 'spec'   => 'Bentang 60m² – 96m²+ · Loading Rapi H-2',
-                'image'  => asset('images/landing/vvip-ombak-white.jpg'),
+                'image'  => asset('images/landing/vvip-ombak-white.webp'),
                 'wa_url' => $makeWaUrl('Halo Admin NK Barokah, saya ingin konsultasi Paket Tenda VVIP (Ombak / Benang / Ballroom).'),
             ],
             [
@@ -64,7 +64,7 @@ class LandingController extends Controller
                 'title'  => 'Pelaminan Modern 6M & 8M',
                 'desc'   => 'Panggung pelaminan modern berpanel rapi dengan rangkaian bunga segar, chandelier gantung, dan pencahayaan hangat yang menyatu harmonis dengan struktur tenda.',
                 'spec'   => 'Paket All-In Tenda + Decor 6M / 8M',
-                'image'  => asset('images/landing/pelaminan-modern-8m.jpg') . '?v=2',
+                'image'  => asset('images/landing/pelaminan-modern-8m.webp'),
                 'wa_url' => $makeWaUrl('Halo Admin NK Barokah, saya ingin konsultasi Paket Tenda + Dekorasi Pelaminan 6M / 8M.'),
             ],
             [
@@ -73,7 +73,7 @@ class LandingController extends Controller
                 'title'  => 'Kursi Futura & Tirai Dinding Rapi',
                 'desc'   => 'Kenyamanan tamu terjaga melalui jajaran kursi Futura bercover putih bersih, tirai dinding berlipat simetris, karpet jalan, serta sirkulasi sejuk kipas blower air.',
                 'spec'   => 'Kursi Futura + Cover · Blower Air · Tirai Dinding',
-                'image'  => asset('images/landing/banquet-futura-hall.jpg') . '?v=2',
+                'image'  => asset('images/landing/banquet-futura-hall.webp'),
                 'wa_url' => $makeWaUrl('Halo Admin NK Barokah, saya ingin konsultasi kebutuhan kursi Futura, tirai, dan perlengkapan tamu.'),
             ],
             [
@@ -82,7 +82,7 @@ class LandingController extends Controller
                 'title'  => 'Hall Prasmanan & Sewa Alat Lepas',
                 'desc'   => 'Mendukung penuh acara khitanan, tasyakuran, instansi, hingga sewa perlengkapan satuan untuk gedung & hotel — lengkap dengan set prasmanan, panggung, sound system, dan genset.',
                 'spec'   => 'Tenda Set 4×6m · Sewa Alat Indoor · Invoice Resmi',
-                'image'  => asset('images/landing/hall-khitanan-prasmanan.jpg'),
+                'image'  => asset('images/landing/hall-khitanan-prasmanan.webp'),
                 'wa_url' => $makeWaUrl('Halo Admin NK Barokah, saya ingin konsultasi untuk acara Khitanan / Instansi / Sewa Alat Pesta.'),
             ],
         ];
@@ -91,7 +91,7 @@ class LandingController extends Controller
         $galleryItems = [
             [
                 'id'       => 'ballroom-hitam',
-                'src'      => asset('images/landing/hero-ballroom-dark.jpg'),
+                'src'      => asset('images/landing/hero-ballroom-dark.webp'),
                 'title'    => 'Tenda Ballroom Hitam & VVIP Benang',
                 'category' => 'tenda',
                 'tag'      => 'Tenda & Plafon',
@@ -99,7 +99,7 @@ class LandingController extends Controller
             ],
             [
                 'id'       => 'pelaminan-8m',
-                'src'      => asset('images/landing/pelaminan-modern-8m.jpg') . '?v=2',
+                'src'      => asset('images/landing/pelaminan-modern-8m.webp'),
                 'title'    => 'Pelaminan Modern Klasik 8M',
                 'category' => 'pelaminan',
                 'tag'      => 'Pelaminan',
@@ -107,7 +107,7 @@ class LandingController extends Controller
             ],
             [
                 'id'       => 'vvip-ombak-white',
-                'src'      => asset('images/landing/vvip-ombak-white.jpg'),
+                'src'      => asset('images/landing/vvip-ombak-white.webp'),
                 'title'    => 'Plafon VVIP Ombak — White Vibes',
                 'category' => 'tenda',
                 'tag'      => 'Tenda & Plafon',
@@ -115,7 +115,7 @@ class LandingController extends Controller
             ],
             [
                 'id'       => 'vvip-benang-dome',
-                'src'      => asset('images/landing/vvip-benang-dome.jpg'),
+                'src'      => asset('images/landing/vvip-benang-dome.webp'),
                 'title'    => 'Dome Ombak & Tirai Benang',
                 'category' => 'tenda',
                 'tag'      => 'Tenda & Plafon',
@@ -123,15 +123,15 @@ class LandingController extends Controller
             ],
             [
                 'id'       => 'pelaminan-emerald-6m',
-                'src'      => asset('images/landing/pelaminan-emerald-6m.jpg'),
+                'src'      => asset('images/landing/pelaminan-emerald-6m.webp'),
                 'title'    => 'Pelaminan Putih & Emerald 6M',
                 'category' => 'pelaminan',
                 'tag'      => 'Pelaminan',
-                'caption'  => 'Sentuhan modern putih bersih berpadu aksen emerald elegan dan kursi pengantin klasik.',
+                'caption'  => 'Pelaminan modern putih-emerald di bawah hamparan plafon VVIP Ombak putih dan aksen merpati gantung.',
             ],
             [
                 'id'       => 'vvip-ombak-botanical',
-                'src'      => asset('images/landing/vvip-ombak-botanical.jpg'),
+                'src'      => asset('images/landing/vvip-ombak-botanical.webp'),
                 'title'    => 'Plafon Ombak & Botanical Dome',
                 'category' => 'tenda',
                 'tag'      => 'Tenda & Plafon',
@@ -139,7 +139,7 @@ class LandingController extends Controller
             ],
             [
                 'id'       => 'banquet-futura',
-                'src'      => asset('images/landing/banquet-futura-hall.jpg') . '?v=2',
+                'src'      => asset('images/landing/banquet-futura-hall.webp'),
                 'title'    => 'Tata Ruang Tamu & Kursi Futura',
                 'category' => 'banquet',
                 'tag'      => 'Banquet',
@@ -147,11 +147,27 @@ class LandingController extends Controller
             ],
             [
                 'id'       => 'hall-prasmanan',
-                'src'      => asset('images/landing/hall-khitanan-prasmanan.jpg'),
+                'src'      => asset('images/landing/hall-khitanan-prasmanan.webp'),
                 'title'    => 'Hall Resepsi & Area Prasmanan',
                 'category' => 'banquet',
                 'tag'      => 'Banquet',
-                'caption'  => 'Tata ruang luas untuk khitanan & resepsi lengkap dengan area prasmanan, chandelier benang, dan kursi tamu.',
+                'caption'  => 'Hall resepsi lengkap dengan plafon krem-putih, pondokan gubukan, set prasmanan, kipas tempel, dan lorong karpet rapi.',
+            ],
+            [
+                'id'       => 'vvip-gelombang-crimson',
+                'src'      => asset('images/landing/vvip-gelombang-1.webp'),
+                'title'    => 'Tenda VVIP Gelombang — Crimson & Gold',
+                'category' => 'tenda',
+                'tag'      => 'Tenda & Plafon',
+                'caption'  => 'Plafon VVIP Gelombang berlipat putih dengan kubah lampu LED keemasan, chandelier antik, dan pelaminan ukir klasik.',
+            ],
+            [
+                'id'       => 'vvip-gelombang-pastel',
+                'src'      => asset('images/landing/vvip-gelombang-2.webp'),
+                'title'    => 'Tenda VVIP Gelombang — Pastel Ivory',
+                'category' => 'tenda',
+                'tag'      => 'Tenda & Plafon',
+                'caption'  => 'Konstruksi Tenda VVIP Gelombang berlapis dengan kubah cahaya lotus hangat yang memayungi pelaminan klasik ivory pastel.',
             ],
         ];
 

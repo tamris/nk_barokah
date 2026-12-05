@@ -8,9 +8,10 @@
                 <!-- Editorial Framed Portrait with Scroll Curtain Reveal -->
                 <div class="lg:col-span-5">
                     <div class="curtain-reveal relative rounded-3xl overflow-hidden bg-charcoal aspect-[3/4] shadow-[0_28px_64px_-28px_rgba(17,19,18,0.28)]">
-                        <img src="{{ asset('images/landing/about-editorial.jpg') }}"
+                        <img src="{{ asset('images/landing/about-editorial.webp') }}"
                              alt="Suasana resepsi pernikahan megah di bawah plafon ombak, kain champagne, dan chandelier kristal NK Barokah"
                              loading="lazy"
+                             decoding="async"
                              width="768" height="1024"
                              class="curtain-img w-full h-full object-cover object-center">
                     </div>
@@ -129,6 +130,7 @@
                                 <img src="{{ $chapter['image'] }}"
                                      alt="{{ $chapter['title'] }} — NK Barokah"
                                      loading="lazy"
+                                     decoding="async"
                                      width="1184" height="790"
                                      class="w-full h-full object-cover">
                                 <div class="absolute inset-0 bg-gradient-to-t from-charcoal/55 via-transparent to-transparent"></div>
@@ -165,6 +167,7 @@
                             <img src="{{ $chapter['image'] }}"
                                  alt="{{ $chapter['title'] }}"
                                  loading="lazy"
+                                 decoding="async"
                                  width="1184" height="790"
                                  class="w-full h-full object-cover">
                         </div>

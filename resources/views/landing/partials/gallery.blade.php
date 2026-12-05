@@ -47,19 +47,27 @@
                         $colSpan = match($idx) {
                             0 => 'md:col-span-7',
                             1 => 'md:col-span-5',
+                            8, 9 => 'md:col-span-6',
                             default => 'md:col-span-4',
                         };
                         $allAspectClass = match($idx) {
                             0, 1 => 'aspect-[16/10] md:h-[420px] lg:h-[450px] md:aspect-auto',
+                            8, 9 => 'aspect-[16/10] md:h-[380px] lg:h-[410px] md:aspect-auto',
                             default => 'aspect-[4/3] md:h-[310px] md:aspect-auto',
+                        };
+                        $staggerIndex = match($idx) {
+                            0, 2, 5, 8 => 0,
+                            1, 3, 6, 9 => 1,
+                            default    => 2,
                         };
                     @endphp
                     <figure x-show="galleryFilter === 'all' || galleryFilter === '{{ $item['category'] }}'"
                             x-transition:enter="transition ease-out duration-300"
-                            x-transition:enter-start="opacity-0 scale-[0.98]"
-                            x-transition:enter-end="opacity-100 scale-100"
+                            x-transition:enter-start="opacity-0 translate-y-3"
+                            x-transition:enter-end="opacity-100 translate-y-0"
                             :class="galleryFilter === 'all' ? '{{ $colSpan }}' : 'md:col-span-6'"
-                            class="gallery-card-motion group relative rounded-3xl overflow-hidden bg-charcoal">
+                            style="--gal-delay: {{ $staggerIndex * 75 }}ms;"
+                            class="gallery-reveal group relative rounded-3xl overflow-hidden bg-charcoal">
                         <button type="button"
                                 @click="openLightbox({{ $idx }})"
                                 aria-label="Perbesar foto {{ $item['title'] }}"
@@ -69,12 +77,13 @@
                                 <img src="{{ $item['src'] }}"
                                      alt="{{ $item['title'] }} — NK Barokah"
                                      loading="lazy"
+                                     decoding="async"
                                      width="1184" height="790"
-                                     class="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]">
+                                     class="gallery-reveal-img w-full h-full object-cover">
 
-                                <div class="absolute inset-0 bg-gradient-to-t from-charcoal/80 via-charcoal/10 to-transparent opacity-80 group-hover:opacity-95 transition-opacity duration-500"></div>
+                                <div class="absolute inset-0 bg-gradient-to-t from-charcoal/85 via-charcoal/15 to-transparent opacity-80 group-hover:opacity-95 transition-opacity duration-500"></div>
 
-                                <figcaption class="absolute bottom-0 inset-x-0 p-5 sm:p-7 flex items-end justify-between gap-4">
+                                <figcaption class="gallery-reveal-caption absolute bottom-0 inset-x-0 p-5 sm:p-7 flex items-end justify-between gap-4">
                                     <div>
                                         <span class="text-[10px] font-semibold uppercase tracking-[0.2em] text-white/75 block">
                                             {{ $item['tag'] }}
@@ -83,7 +92,7 @@
                                             {{ $item['title'] }}
                                         </h3>
                                     </div>
-                                    <span class="w-9 h-9 rounded-full bg-white/15 backdrop-blur-md text-white flex items-center justify-center shrink-0 group-hover:bg-white group-hover:text-charcoal transition-all duration-300">
+                                    <span class="w-9 h-9 rounded-full bg-charcoal/55 border border-white/25 text-white flex items-center justify-center shrink-0 group-hover:bg-white group-hover:text-charcoal transition-colors duration-300">
                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M21 21l-4.35-4.35M11 18a7 7 0 100-14 7 7 0 000 14zm0-10v6m-3-3h6"/></svg>
                                     </span>
                                 </figcaption>

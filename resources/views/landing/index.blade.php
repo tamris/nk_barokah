@@ -10,7 +10,7 @@
     <meta property="og:type" content="website">
     <meta property="og:title" content="NK Barokah — Tenda Dekorasi &amp; Alat Pesta Eksklusif">
     <meta property="og:description" content="Ruang perayaan yang rapi, kokoh, dan berkelas untuk pernikahan, khitanan, hingga acara instansi di Slawi & Tegal.">
-    <meta property="og:image" content="{{ asset('images/landing/hero-ballroom-dark.jpg') }}">
+    <meta property="og:image" content="{{ asset('images/landing/hero-ballroom-dark.webp') }}">
     <meta property="og:url" content="{{ url('/') }}">
 
     <link rel="icon" type="image/png" href="{{ asset('favicon.png') }}">
@@ -142,50 +142,67 @@
                     animation-range: exit-crossing 0% exit 90%;
                 }
 
-                /* Editorial Curtain Clip-Path Reveal + Inner Zoom Settle */
+                /* Silky GPU-Only About Portrait Unveil (Zero clip-path repaint) */
                 @keyframes curtain-unveil {
                     from {
-                        clip-path: inset(12% 3% 0% 3% round 1.5rem);
-                        opacity: 0.3;
-                        transform: translateY(26px);
-                    }
-                    to {
-                        clip-path: inset(0% 0% 0% 0% round 1.5rem);
-                        opacity: 1;
-                        transform: translateY(0);
-                    }
-                }
-                @keyframes curtain-img-settle {
-                    from { transform: scale(1.13); }
-                    to { transform: scale(1); }
-                }
-                .curtain-reveal {
-                    animation: curtain-unveil linear both;
-                    animation-timeline: view(block);
-                    animation-range: entry 0% entry 60%;
-                }
-                .curtain-img {
-                    animation: curtain-img-settle linear both;
-                    animation-timeline: view(block);
-                    animation-range: entry 0% cover 55%;
-                }
-
-                /* Gallery Card Smooth Scroll Elevation */
-                @keyframes gallery-card-rise {
-                    from {
-                        opacity: 0;
-                        transform: translate3d(0, 36px, 0) scale(0.97);
+                        opacity: 0.2;
+                        transform: translate3d(0, 28px, 0) scale(0.97);
                     }
                     to {
                         opacity: 1;
                         transform: translate3d(0, 0, 0) scale(1);
                     }
                 }
-                .gallery-card-motion {
-                    animation: gallery-card-rise linear both;
-                    animation-timeline: view(block);
-                    animation-range: entry 0% entry 40%;
+                @keyframes curtain-img-settle {
+                    from { transform: scale(1.08); }
+                    to { transform: scale(1); }
                 }
+                .curtain-reveal {
+                    animation: curtain-unveil linear both;
+                    animation-timeline: view(block);
+                    animation-range: entry 0% entry 50%;
+                }
+                .curtain-img {
+                    animation: curtain-img-settle linear both;
+                    animation-timeline: view(block);
+                    animation-range: entry 0% cover 50%;
+                }
+            }
+
+            /* Pure GPU 60-120fps Gallery Staggered Entrance (transform + opacity only, zero lag) */
+            .js-reveal-ready .gallery-reveal {
+                opacity: 0;
+                transform: translate3d(0, 28px, 0) scale(0.985);
+                transition:
+                    opacity 620ms cubic-bezier(0.22, 1, 0.36, 1) var(--gal-delay, 0ms),
+                    transform 680ms cubic-bezier(0.22, 1, 0.36, 1) var(--gal-delay, 0ms);
+            }
+            .js-reveal-ready .gallery-reveal.is-visible {
+                opacity: 1;
+                transform: translate3d(0, 0, 0) scale(1);
+            }
+            .js-reveal-ready .gallery-reveal .gallery-reveal-img {
+                transform: scale(1.07);
+                transition: transform 820ms cubic-bezier(0.22, 1, 0.36, 1) var(--gal-delay, 0ms);
+            }
+            .js-reveal-ready .gallery-reveal.is-visible .gallery-reveal-img {
+                transform: scale(1);
+            }
+            .js-reveal-ready .gallery-reveal.is-visible:hover .gallery-reveal-img {
+                transform: scale(1.045);
+                transition-delay: 0ms;
+                transition-duration: 550ms;
+            }
+            .js-reveal-ready .gallery-reveal .gallery-reveal-caption {
+                opacity: 0;
+                transform: translate3d(0, 10px, 0);
+                transition:
+                    opacity 520ms cubic-bezier(0.22, 1, 0.36, 1) calc(var(--gal-delay, 0ms) + 120ms),
+                    transform 560ms cubic-bezier(0.22, 1, 0.36, 1) calc(var(--gal-delay, 0ms) + 120ms);
+            }
+            .js-reveal-ready .gallery-reveal.is-visible .gallery-reveal-caption {
+                opacity: 1;
+                transform: translate3d(0, 0, 0);
             }
 
             /* Calm Staggered Typography & Card Reveals */
@@ -205,8 +222,10 @@
             .scroll-cue-line,
             .hero-mask-1, .hero-mask-2, .hero-mask-3, .hero-mask-4,
             .hero-parallax-bg, .hero-parallax-copy,
-            .curtain-reveal, .curtain-img, .gallery-card-motion {
+            .curtain-reveal, .curtain-img,
+            .gallery-reveal, .gallery-reveal-img, .gallery-reveal-caption {
                 animation: none !important;
+                transition: none !important;
                 opacity: 1 !important;
                 transform: none !important;
                 clip-path: none !important;
@@ -298,10 +317,10 @@
 
             <!-- Full-Bleed Hero Photography with Smooth Scroll Parallax -->
             <div class="absolute inset-0 overflow-hidden">
-                <img src="{{ asset('images/landing/hero-ballroom-dark.jpg') }}"
+                <img src="{{ asset('images/landing/hero-ballroom-dark.webp') }}"
                      alt="Tenda Ballroom Hitam VVIP Benang dan chandelier kristal karya NK Barokah"
                      fetchpriority="high"
-                     width="1184" height="790"
+                     width="1536" height="1024"
                      class="hero-parallax-bg w-full h-full object-cover object-center will-change-transform">
                 <div class="absolute inset-0 bg-gradient-to-t from-charcoal via-charcoal/40 to-charcoal/45"></div>
                 <div class="absolute inset-0 bg-gradient-to-r from-charcoal/80 via-charcoal/25 to-transparent"></div>
@@ -454,6 +473,13 @@
                     this.initStaggerRevealObserver();
                     this.initScrollProgressFallback();
                     this.initParallaxFallback();
+                    this.$watch('galleryFilter', () => {
+                        this.$nextTick(() => {
+                            document.querySelectorAll('.gallery-reveal').forEach((el) => {
+                                el.classList.add('is-visible');
+                            });
+                        });
+                    });
                 },
 
                 handleScroll() {
@@ -488,10 +514,15 @@
                 },
 
                 initStoryChapterObserver() {
+                    const section = document.getElementById('layanan');
                     const chapters = Array.from(document.querySelectorAll('[data-story-chapter]'));
-                    if (!chapters.length) return;
+                    if (!section || !chapters.length) return;
+
+                    let inView = false;
+                    let ticking = false;
 
                     const updateActiveChapter = () => {
+                        if (!inView || window.innerWidth < 1024) return;
                         const mid = window.innerHeight * 0.46;
                         let bestIdx = 0;
                         let bestDist = Infinity;
@@ -504,21 +535,31 @@
                                 bestIdx = idx;
                             }
                         });
-                        this.activeStory = bestIdx;
+                        if (this.activeStory !== bestIdx) {
+                            this.activeStory = bestIdx;
+                        }
                     };
 
-                    let ticking = false;
-                    window.addEventListener('scroll', () => {
-                        if (!ticking) {
-                            ticking = true;
-                            requestAnimationFrame(() => {
-                                updateActiveChapter();
-                                ticking = false;
-                            });
-                        }
-                    }, { passive: true });
+                    const onScroll = () => {
+                        if (!inView || ticking) return;
+                        ticking = true;
+                        requestAnimationFrame(() => {
+                            updateActiveChapter();
+                            ticking = false;
+                        });
+                    };
 
-                    updateActiveChapter();
+                    if ('IntersectionObserver' in window) {
+                        const secObserver = new IntersectionObserver((entries) => {
+                            inView = entries[0]?.isIntersecting ?? false;
+                            if (inView) updateActiveChapter();
+                        }, { rootMargin: '120px 0px' });
+                        secObserver.observe(section);
+                    } else {
+                        inView = true;
+                    }
+
+                    window.addEventListener('scroll', onScroll, { passive: true });
                 },
 
                 initStaggerRevealObserver() {
@@ -526,7 +567,7 @@
                     if (!('IntersectionObserver' in window)) return;
 
                     document.documentElement.classList.add('js-reveal-ready');
-                    const els = document.querySelectorAll('.reveal-up');
+                    const els = document.querySelectorAll('.reveal-up, .gallery-reveal');
                     const observer = new IntersectionObserver((entries) => {
                         for (const entry of entries) {
                             if (entry.isIntersecting) {
