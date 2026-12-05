@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\BookingController;
+use App\Http\Controllers\LandingController;
 use App\Http\Controllers\Admin\AdminSettingsController;
 use App\Http\Controllers\Admin\AuthController;
 use App\Http\Controllers\Admin\BookingFinanceController;
@@ -9,9 +10,7 @@ use App\Http\Controllers\Admin\BookingManagementController;
 use App\Http\Controllers\Admin\BookingOperationsController;
 use App\Http\Controllers\Admin\MasterDataController;
 
-Route::get('/', function () {
-    return redirect()->route('booking.create');
-});
+Route::get('/', [LandingController::class, 'index'])->name('landing');
 
 // Client Booking Routes
 Route::prefix('booking')->name('booking.')->group(function () {
