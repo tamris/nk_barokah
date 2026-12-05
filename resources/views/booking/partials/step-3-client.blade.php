@@ -160,6 +160,8 @@
                                         <p class="text-[10px] text-slate-500 leading-tight mt-0.5 truncate">Kota Tegal, Balapulang, Jatibarang</p>
                                     </div>
                                 </div>
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-slate-100 text-slate-700 shrink-0 whitespace-nowrap"
+                                      x-text="tierFeeFormatted(15)"></span>
                             </label>
 
                             <!-- Tier 3: 21 - 30 km -->
@@ -177,6 +179,8 @@
                                         <p class="text-[10px] text-slate-500 leading-tight mt-0.5 truncate">Brebes Kota, Suradadi, Margasari</p>
                                     </div>
                                 </div>
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-slate-100 text-slate-700 shrink-0 whitespace-nowrap"
+                                      x-text="tierFeeFormatted(25)"></span>
                             </label>
 
                             <!-- Tier 4: 31 - 40 km -->
@@ -194,6 +198,8 @@
                                         <p class="text-[10px] text-slate-500 leading-tight mt-0.5 truncate">Bumiayu, Pemalang Kota, Tanjung</p>
                                     </div>
                                 </div>
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-slate-100 text-slate-700 shrink-0 whitespace-nowrap"
+                                      x-text="tierFeeFormatted(35)"></span>
                             </label>
 
                             <!-- Tier 5: > 40 km -->
@@ -211,6 +217,8 @@
                                         <p class="text-[10px] text-slate-500 leading-tight mt-0.5">Wilayah Lainnya / Luar Kota (Comal, Losari, Pekalongan, dll)</p>
                                     </div>
                                 </div>
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-slate-100 text-slate-700 shrink-0 whitespace-nowrap"
+                                      x-text="tierFeeFormatted(45)"></span>
                             </label>
                         </div>
 
@@ -259,24 +267,57 @@
                                 Request Tanggal Survey Tempat <span class="text-slate-400 font-normal">(Opsional)</span>
                             </label>
                             <input type="date" name="survey_date" x-model="surveyDate"
+                                   @change="formErrors.survey_date = null; formErrors.step3 = null"
                                    :min="minSurveyDate" :max="maxSurveyDate"
                                    :disabled="eventType === 'sewa_alat'"
-                                   class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-base sm:text-sm focus:outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-600/15 transition bg-white text-slate-800">
+                                   class="w-full px-4 py-2.5 rounded-xl border text-base sm:text-sm focus:outline-none transition bg-white text-slate-800"
+                                   :class="formErrors.survey_date
+                                       ? 'border-rose-400 ring-2 ring-rose-100 bg-rose-50/20'
+                                       : 'border-slate-200 focus:border-brand-600 focus:ring-2 focus:ring-brand-600/15'">
+                            <p x-show="formErrors.survey_date" x-cloak class="text-xs font-semibold text-rose-600 flex items-center gap-1.5 pt-0.5">
+                                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                                <span x-text="formErrors.survey_date"></span>
+                            </p>
                         </div>
-                        <div class="space-y-1.5">
+                        <div class="space-y-1.5" @click.away="surveySlotOpen = false">
                             <label class="block text-xs font-semibold text-slate-700 tracking-tight">
                                 Waktu Survey <span class="text-slate-400 font-normal">(Opsional)</span>
                             </label>
+                            <input type="hidden" name="survey_time_slot" :value="surveyTimeSlot" :disabled="eventType === 'sewa_alat'">
                             <div class="relative">
-                                <select name="survey_time_slot" x-model="surveyTimeSlot"
+                                <button type="button"
+                                        @click="surveySlotOpen = !surveySlotOpen"
                                         :disabled="eventType === 'sewa_alat'"
-                                        class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-base sm:text-sm text-slate-700 focus:outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-600/15 transition bg-white appearance-none cursor-pointer">
-                                    <option value="flexible">Fleksibel (Sesuai Janji Temu)</option>
-                                    <option value="morning">Pagi (09:00 – 12:00 WIB)</option>
-                                    <option value="afternoon">Siang – Sore (13:00 – 17:00 WIB)</option>
-                                </select>
-                                <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3.5 text-slate-400">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                                        class="w-full px-4 py-2.5 rounded-xl border text-left text-xs sm:text-sm flex items-center justify-between gap-2 transition cursor-pointer bg-white"
+                                        :class="surveySlotOpen
+                                            ? 'border-brand-600 ring-2 ring-brand-600/15 text-slate-900'
+                                            : 'border-slate-200 hover:border-slate-300 text-slate-700'">
+                                    <span class="truncate font-medium" x-text="surveySlotLabel"></span>
+                                    <svg class="w-4 h-4 text-slate-400 shrink-0 transition-transform duration-200"
+                                         :class="{ 'rotate-180 text-brand-600': surveySlotOpen }"
+                                         fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M19 9l-7 7-7-7"/>
+                                    </svg>
+                                </button>
+                                <div x-show="surveySlotOpen" x-cloak
+                                     x-transition:enter="transition ease-out duration-150"
+                                     x-transition:enter-start="opacity-0 scale-[0.98] -translate-y-1"
+                                     x-transition:enter-end="opacity-100 scale-100 translate-y-0"
+                                     x-transition:leave="transition ease-in duration-100"
+                                     x-transition:leave-start="opacity-100 scale-100 translate-y-0"
+                                     x-transition:leave-end="opacity-0 scale-[0.98] -translate-y-1"
+                                     class="absolute left-0 right-0 top-full mt-1.5 bg-white rounded-2xl shadow-xl border border-slate-200/90 p-1.5 z-30 space-y-0.5">
+                                    <template x-for="slot in surveySlotOptions" :key="slot.id">
+                                        <button type="button"
+                                                @click="surveyTimeSlot = slot.id; surveySlotOpen = false"
+                                                :class="surveyTimeSlot === slot.id ? 'bg-brand-50 text-brand-800 font-bold' : 'text-slate-700 hover:bg-slate-50 font-medium'"
+                                                class="w-full text-left px-3.5 py-2 text-xs rounded-xl transition flex items-center justify-between cursor-pointer">
+                                            <span x-text="slot.label"></span>
+                                            <svg x-show="surveyTimeSlot === slot.id" class="w-3.5 h-3.5 text-brand-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
+                                            </svg>
+                                        </button>
+                                    </template>
                                 </div>
                             </div>
                         </div>

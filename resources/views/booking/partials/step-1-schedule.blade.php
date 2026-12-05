@@ -81,7 +81,7 @@
                                      x-transition:leave-end="opacity-0 scale-95 -translate-y-1"
                                      class="absolute left-1/2 -translate-x-1/2 sm:left-0 sm:translate-x-0 mt-2 w-32 bg-white rounded-2xl shadow-xl border border-slate-200/90 p-1.5 z-30 space-y-0.5"
                                      x-cloak>
-                                    <template x-for="y in [2026, 2027, 2028, 2029]" :key="y">
+                                    <template x-for="y in calendarYearOptions" :key="y">
                                         <button type="button"
                                                 @click="calYear = y; yearOpen = false"
                                                 :class="calYear === y ? 'bg-brand-50 text-brand-700 font-bold' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-medium'"

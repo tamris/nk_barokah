@@ -79,7 +79,7 @@
                             <div class="pt-2 border-t border-slate-100 flex items-baseline justify-between gap-3">
                                 <div class="min-w-0">
                                     <p class="font-semibold text-amber-900">Tambahan Durasi</p>
-                                    <p class="text-[11px] text-amber-700" x-text="`${extraDays} hari ekstra · +15%/hari`"></p>
+                                    <p class="text-[11px] text-amber-700" x-text="`${extraDays} hari ekstra · +${extraDayRatePercent}%/hari`"></p>
                                 </div>
                                 <span class="font-mono font-bold text-amber-800 whitespace-nowrap shrink-0 tabular-nums" x-text="`+ ${formatRupiah(additionalDayCharge)}`"></span>
                             </div>
@@ -139,13 +139,17 @@
 
                     <!-- Toggle DP vs Lunas -->
                     <div class="grid grid-cols-2 gap-2.5">
-                        <label class="p-3 rounded-xl border text-center cursor-pointer transition select-none active:scale-[0.98]"
-                               :class="paymentType === 'dp' 
-                                   ? 'border-brand-600 bg-brand-50/50 text-brand-900 font-semibold ring-1 ring-brand-600/20' 
-                                   : 'border-slate-200 hover:border-slate-300 text-slate-700'">
-                            <input type="radio" name="payment_type" value="dp" class="sr-only" x-model="paymentType">
+                        <label class="p-3 rounded-xl border text-center transition select-none"
+                               :class="isFullPaymentOnly
+                                   ? 'border-slate-200 bg-slate-50 text-slate-400 opacity-60 cursor-not-allowed'
+                                   : (paymentType === 'dp'
+                                       ? 'border-brand-600 bg-brand-50/50 text-brand-900 font-semibold ring-1 ring-brand-600/20 cursor-pointer active:scale-[0.98]'
+                                       : 'border-slate-200 hover:border-slate-300 text-slate-700 cursor-pointer active:scale-[0.98]')">
+                            <input type="radio" name="payment_type" value="dp" class="sr-only" x-model="paymentType" :disabled="isFullPaymentOnly">
                             <span class="text-xs block font-bold">Uang Muka (DP)</span>
-                            <span class="text-[10px] text-slate-500 mt-0.5 block">Kunci tanggal dengan DP minimal</span>
+                            <span class="text-[10px] mt-0.5 block"
+                                  :class="isFullPaymentOnly ? 'text-slate-400' : 'text-slate-500'"
+                                  x-text="isFullPaymentOnly ? `Minimal DP ${formatRupiah(minDpAmount)}` : 'Kunci tanggal dengan DP minimal'"></span>
                         </label>
 
                         <label class="p-3 rounded-xl border text-center cursor-pointer transition select-none active:scale-[0.98]"
@@ -158,8 +162,14 @@
                         </label>
                     </div>
 
+                    <div x-show="isFullPaymentOnly" x-cloak
+                         class="px-3.5 py-2.5 rounded-xl bg-brand-50/60 border border-brand-200/70 text-[11px] text-brand-800 flex items-center gap-2">
+                        <svg class="w-4 h-4 text-brand-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        <span>Total tagihan Anda di bawah/sama dengan batas minimal DP (<strong x-text="formatRupiah(minDpAmount)"></strong>), sehingga pembayaran langsung menggunakan <strong>Pelunasan (100%)</strong>.</span>
+                    </div>
+
                     <!-- DP Amount Input -->
-                    <div x-show="paymentType === 'dp'" class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5" x-cloak>
+                    <div x-show="paymentType === 'dp' && !isFullPaymentOnly" class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5" x-cloak>
                         <div class="flex items-center justify-between text-xs">
                             <label class="font-semibold text-slate-700">Nominal Transfer DP</label>
                             <span class="text-slate-500 text-[11px]">Min: <span class="font-mono font-bold text-slate-800" x-text="formatRupiah(effectiveMinDp)"></span></span>
@@ -169,21 +179,24 @@
                             <input id="nominalDpInput" type="text" inputmode="numeric"
                                    :value="nominalDpDisplay"
                                    @input="handleNominalDpInput($event)"
-                                   placeholder="1.000.000"
+                                   :placeholder="new Intl.NumberFormat('id-ID').format(effectiveMinDp)"
                                    class="w-full pl-12 pr-4 py-2.5 rounded-xl border border-slate-200 bg-white text-base sm:text-sm font-mono font-bold text-slate-900 focus:outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-600/15 transition">
                             <input type="hidden" name="nominal_dp" :value="nominalDp">
                         </div>
 
                         <!-- Quick DP Preset Pills -->
-                        <div class="flex items-center gap-2 pt-0.5">
+                        <div class="flex flex-wrap items-center gap-2 pt-0.5">
                             <button type="button" @click="setNominalDp(effectiveMinDp)"
                                      class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition border border-slate-200 hover:bg-white text-slate-600 active:scale-95 cursor-pointer"
                                      :class="nominalDp === effectiveMinDp ? 'bg-brand-50 border-brand-300 text-brand-800 font-bold ring-1 ring-brand-500/20' : 'bg-white/60'">
-                                <span x-text="`Min DP (${formatRupiah(effectiveMinDp)})`">Min DP (Rp 1.000.000)</span>
+                                <span x-text="`Min DP (${formatRupiah(effectiveMinDp)})`">Min DP</span>
                             </button>
-                            <button type="button" @click="setNominalDp(Math.round(grandTotal * 0.5))"
-                                     class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition border border-slate-200 hover:bg-white text-slate-600 active:scale-95 cursor-pointer"
-                                     :class="nominalDp === Math.round(grandTotal * 0.5) ? 'bg-brand-50 border-brand-300 text-brand-800 font-bold ring-1 ring-brand-500/20' : 'bg-white/60'">
+                            <button type="button"
+                                    x-show="Math.round(grandTotal * 0.5) > effectiveMinDp && Math.round(grandTotal * 0.5) < grandTotal"
+                                    x-cloak
+                                    @click="setNominalDp(Math.round(grandTotal * 0.5))"
+                                    class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition border border-slate-200 hover:bg-white text-slate-600 active:scale-95 cursor-pointer"
+                                    :class="nominalDp === Math.round(grandTotal * 0.5) ? 'bg-brand-50 border-brand-300 text-brand-800 font-bold ring-1 ring-brand-500/20' : 'bg-white/60'">
                                 50% DP
                             </button>
                         </div>
@@ -315,27 +328,35 @@
                              :class="formErrors.payment_proof 
                                  ? 'border-rose-400 bg-rose-50/40' 
                                  : 'border-slate-200 hover:border-brand-600 bg-slate-50/70 active:bg-slate-100'">
-                            <input type="file" name="payment_proof" required accept="image/*,application/pdf"
+                            <input type="file" name="payment_proof" required
+                                   accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf"
                                    @change="handleFileUpload($event)"
-                                   class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
+                                   class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10">
                             
                             <div class="space-y-1.5">
                                 <div class="w-10 h-10 rounded-full bg-slate-100 group-hover:bg-brand-50 text-slate-500 group-hover:text-brand-600 mx-auto flex items-center justify-center transition">
                                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
                                 </div>
                                 <p class="text-xs font-semibold text-slate-800">
-                                    <span class="text-brand-600 underline">Ketuk untuk foto atau unggah berkas</span>
+                                    <span class="text-brand-600 underline" x-text="fileName ? 'Ketuk untuk ganti bukti transfer' : 'Ketuk untuk foto atau unggah berkas'"></span>
                                 </p>
-                                <p class="text-[11px] text-slate-400">JPG, PNG, atau PDF maksimal 3MB</p>
+                                <p class="text-[11px] text-slate-400">JPG, PNG, WEBP, atau PDF maksimal 5MB</p>
                             </div>
 
-                            <template x-if="previewUrl">
-                                <div class="mt-3 pt-3 border-t border-slate-200">
-                                    <img :src="previewUrl" alt="Bukti transfer" class="max-h-28 mx-auto rounded-lg border border-slate-200 object-cover shadow-sm">
+                            <template x-if="previewUrl || fileName">
+                                <div class="mt-3 pt-3 border-t border-slate-200 space-y-2 relative z-20">
+                                    <template x-if="previewUrl">
+                                        <img :src="previewUrl" alt="Bukti transfer" class="max-h-28 mx-auto rounded-lg border border-slate-200 object-cover shadow-sm">
+                                    </template>
+                                    <div class="inline-flex flex-wrap items-center justify-center gap-2 px-3 py-1.5 rounded-xl bg-white border border-slate-200 shadow-xs max-w-full">
+                                        <span class="text-xs font-mono font-semibold text-slate-800 truncate max-w-[180px] sm:max-w-[240px]" x-text="fileName"></span>
+                                        <span x-show="fileSizeLabel" class="px-1.5 py-0.5 rounded bg-slate-100 text-[10px] font-mono font-semibold text-slate-600 shrink-0" x-text="fileSizeLabel"></span>
+                                        <button type="button" @click.stop.prevent="clearPaymentProof()"
+                                                class="text-[11px] font-bold text-rose-600 hover:text-rose-700 hover:underline cursor-pointer shrink-0">
+                                            Hapus
+                                        </button>
+                                    </div>
                                 </div>
-                            </template>
-                            <template x-if="!previewUrl && fileName">
-                                <p class="text-xs font-mono font-semibold text-slate-800 mt-2" x-text="fileName"></p>
                             </template>
                         </div>
                         <p x-show="formErrors.payment_proof" x-cloak class="text-xs font-semibold text-rose-600 flex items-center gap-1.5 pt-0.5">
@@ -357,7 +378,7 @@
                             </div>
                             <div>
                                 <h4 class="text-xs sm:text-sm font-bold text-slate-900 tracking-tight">Aturan & Ketentuan Reservasi Resmi</h4>
-                                <p class="text-[11px] text-slate-400">Ringkasan S&K resmi NK Barokah 2026</p>
+                                <p class="text-[11px] text-slate-400">Ringkasan S&K resmi NK Barokah {{ date('Y') }}</p>
                             </div>
                         </div>
                         <div class="flex items-center gap-1.5 text-xs font-semibold text-brand-600">
@@ -369,8 +390,8 @@
                     <!-- Rules Content (Expandable) -->
                     <div x-show="rulesOpen" x-cloak x-transition class="p-4 sm:p-5 bg-slate-50/50 text-xs text-slate-600 space-y-2">
                         <ul class="list-disc pl-4 space-y-1.5 leading-relaxed text-[11px] sm:text-xs text-slate-600">
-                            <li><strong>Keep Tanggal:</strong> Wajib DP minimal Rp 1.000.000 via transfer atau langsung ke galeri (sertakan bukti transfer).</li>
-                            <li><strong>Durasi Acara:</strong> Pemakaian paket tenda berlaku maksimal <strong>2 hari acara</strong> (Loading tenda H-2, loading dekor H-1 sore/malam, bongkar H+1). Acara lebih dari 2 hari dikenakan <strong>charge 15% per hari</strong>.</li>
+                            <li><strong>Keep Tanggal:</strong> Wajib DP minimal <strong x-text="formatRupiah(minDpAmount)">Rp 1.000.000</strong> via transfer atau langsung ke galeri (sertakan bukti transfer).</li>
+                            <li><strong>Durasi Acara:</strong> Pemakaian paket tenda berlaku maksimal <strong><span x-text="standardDays">2</span> hari acara</strong> (Loading tenda H-2, loading dekor H-1 sore/malam, bongkar H+1). Acara lebih dari <span x-text="standardDays">2</span> hari dikenakan <strong>charge <span x-text="extraDayRatePercent">15</span>% per hari</strong>.</li>
                             <li><strong>Survey Lokasi:</strong> Survey lokasi dilakukan setelah pembayaran DP. Biaya transport diinfokan jika ada (belum termasuk transport vendor).</li>
                             <li><strong>Penataan:</strong> Penataan meja & kursi dilakukan oleh pihak klien agar memahami tata letak yang diinginkan. Penataan alat prasmanan & karpet dilakukan oleh crew kami.</li>
                             <li><strong>Kebijakan Pembatalan:</strong> Pembatalan sepihak DP hangus. Reschedule dapat dilakukan apabila tanggal pengganti masih tersedia (available).</li>

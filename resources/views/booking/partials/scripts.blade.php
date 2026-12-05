@@ -179,7 +179,17 @@
             vendorMcWo: '{{ old("vendor_mc_wo", "") }}',
             surveyRequested: {{ old('survey_requested') ? 'true' : 'false' }},
             surveyDate: '{{ old("survey_date", "") }}',
-            surveyTimeSlot: '{{ old("survey_time_slot", "morning") }}',
+            surveyTimeSlot: '{{ old("survey_time_slot", "flexible") }}',
+            surveySlotOpen: false,
+            surveySlotOptions: [
+                { id: 'flexible', label: 'Fleksibel (Sesuai Janji Temu)' },
+                { id: 'morning', label: 'Pagi (09:00 – 12:00 WIB)' },
+                { id: 'afternoon', label: 'Siang – Sore (13:00 – 17:00 WIB)' }
+            ],
+            get surveySlotLabel() {
+                const found = this.surveySlotOptions.find(s => s.id === this.surveyTimeSlot);
+                return found ? found.label : this.surveySlotOptions[0].label;
+            },
             surveyNotes: '{{ old("survey_notes", "") }}',
             tentColorOpen: false,
             tentColorCustomMode: false,
@@ -197,16 +207,38 @@
             tentColorTheme: '{{ old("tent_color_theme", "") }}',
             customTentSize: '{{ old("custom_tent_size", "") }}',
             operationalNotes: '{{ old("operational_notes", "") }}',
+            get todayIsoLocal() {
+                const d = new Date();
+                const y = d.getFullYear();
+                const m = String(d.getMonth() + 1).padStart(2, '0');
+                const day = String(d.getDate()).padStart(2, '0');
+                return `${y}-${m}-${day}`;
+            },
             get minSurveyDate() {
                 const d = new Date();
                 d.setDate(d.getDate() + 1);
-                return d.toISOString().split('T')[0];
+                const y = d.getFullYear();
+                const m = String(d.getMonth() + 1).padStart(2, '0');
+                const day = String(d.getDate()).padStart(2, '0');
+                return `${y}-${m}-${day}`;
             },
             get maxSurveyDate() {
                 if (!this.selectedDate) return '';
-                const d = new Date(this.selectedDate);
+                const parts = this.selectedDate.split('-');
+                if (parts.length !== 3) return '';
+                const d = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
                 d.setDate(d.getDate() - 1);
-                return d.toISOString().split('T')[0];
+                const y = d.getFullYear();
+                const m = String(d.getMonth() + 1).padStart(2, '0');
+                const day = String(d.getDate()).padStart(2, '0');
+                return `${y}-${m}-${day}`;
+            },
+            get calendarYearOptions() {
+                const curYear = new Date().getFullYear();
+                return [curYear, curYear + 1, curYear + 2, curYear + 3];
+            },
+            get extraDayRatePercent() {
+                return Math.round((Number(this.extraDayRate) || 0.15) * 100);
             },
             selectedDate: config.oldEventDate || '',
             selectedEndDate: config.oldEventEndDate || config.oldEventDate || '',
@@ -274,6 +306,7 @@
             copiedBank: false,
             previewUrl: null,
             fileName: '',
+            fileSizeLabel: '',
 
             init() {
                 const now = new Date();
@@ -650,6 +683,22 @@
                 return Math.min(this.minDpAmount, this.grandTotal);
             },
 
+            get isFullPaymentOnly() {
+                return this.grandTotal > 0 && this.grandTotal <= this.minDpAmount;
+            },
+
+            syncPaymentDefaultsForTotal() {
+                if (this.isFullPaymentOnly) {
+                    this.paymentType = 'lunas';
+                    return;
+                }
+                if (this.paymentType === 'dp') {
+                    if (!this.nominalDp || this.nominalDp < this.effectiveMinDp || this.nominalDp > this.grandTotal) {
+                        this.setNominalDp(this.effectiveMinDp);
+                    }
+                }
+            },
+
             addonsManualOpen: null,
 
             get isAddonsOpen() {
@@ -695,6 +744,14 @@
                 this.selectedDistanceTier = tier;
                 this.deliveryDistanceKm = km;
                 this.gpsStatus = km === 0 ? 'Bebas ongkir hingga 10 km' : `Estimasi jarak: ${km} km`;
+            },
+
+            tierFeeFormatted(km) {
+                const dist = parseFloat(km) || 0;
+                if (dist <= this.freeDistanceKm) return 'Gratis Ongkir';
+                const extraKm = dist - this.freeDistanceKm;
+                const tiers = Math.ceil(extraKm / this.distanceTierKm);
+                return '+' + this.formatRupiah(tiers * this.transportFeePerTier);
             },
 
             detectGpsDistance() {
@@ -828,11 +885,12 @@
                         this.formErrors.customer_name = null;
                     }
 
+                    const phoneValid = /^8[1-9][0-9]{6,10}$/.test(phone);
                     if (!phone) {
                         this.formErrors.customer_phone = 'Silakan masukkan nomor WhatsApp aktif.';
                         hasErr = true;
-                    } else if (phone.length < 8) {
-                        this.formErrors.customer_phone = 'Nomor WhatsApp tidak valid (minimal 8 digit).';
+                    } else if (!phoneValid) {
+                        this.formErrors.customer_phone = 'Format nomor WhatsApp tidak valid (gunakan nomor HP Indonesia, cth: 0812-3456-7890).';
                         hasErr = true;
                     } else {
                         this.formErrors.customer_phone = null;
@@ -845,8 +903,11 @@
                         this.formErrors.venue_address = null;
                     }
 
-                    if (this.surveyDate) {
-                        if (this.selectedDate && this.surveyDate >= this.selectedDate) {
+                    if (this.eventType !== 'sewa_alat' && this.surveyDate) {
+                        if (this.surveyDate <= this.todayIsoLocal) {
+                            this.formErrors.survey_date = 'Tanggal survey minimal besok (H+1).';
+                            hasErr = true;
+                        } else if (this.selectedDate && this.surveyDate >= this.selectedDate) {
                             this.formErrors.survey_date = 'Tanggal survey harus sebelum tanggal pelaksanaan acara.';
                             hasErr = true;
                         } else {
@@ -857,21 +918,22 @@
                     }
 
                     if (hasErr) {
-                        this.formErrors.step3 = 'Silakan lengkapi data pemesan dan alamat acara yang wajib di bawah ini.';
+                        this.formErrors.step3 = 'Silakan periksa kembali data pemesan, nomor WhatsApp, alamat, atau tanggal survey di bawah ini.';
                         this.$nextTick(() => {
                             if (!name) {
                                 document.querySelector('input[name="customer_name"]')?.focus();
-                            } else if (!phone || phone.length < 8) {
+                            } else if (!phone || !phoneValid) {
                                 document.getElementById('phoneInput')?.focus();
                             } else if (!address) {
                                 document.querySelector('textarea[name="venue_address"]')?.focus();
-                            } else if (this.surveyDate && this.selectedDate && this.surveyDate >= this.selectedDate) {
+                            } else if (this.formErrors.survey_date) {
                                 document.querySelector('input[name="survey_date"]')?.focus();
                             }
                         });
                         return;
                     }
                     this.formErrors.step3 = null;
+                    this.syncPaymentDefaultsForTotal();
                 }
 
                 this.step = nextStep;
@@ -890,6 +952,10 @@
                     this.addonsManualOpen = true;
                     this.formErrors.step2 = 'Untuk paket Custom / Sewa Alat Saja, Anda wajib memilih minimal 1 jenis perlengkapan yang disewa.';
                     return;
+                }
+
+                if (this.isFullPaymentOnly) {
+                    this.paymentType = 'lunas';
                 }
 
                 if (this.paymentType === 'dp') {
@@ -936,23 +1002,104 @@
 
             copyBankAccount() {
                 const current = this.banks[this.activeBank];
-                if (current) {
-                    navigator.clipboard.writeText(current.number);
+                if (!current) return;
+
+                const onCopied = () => {
                     this.copiedBank = true;
                     setTimeout(() => { this.copiedBank = false; }, 2000);
+                };
+
+                const fallbackCopy = (text) => {
+                    const ta = document.createElement('textarea');
+                    ta.value = text;
+                    ta.setAttribute('readonly', '');
+                    ta.style.position = 'fixed';
+                    ta.style.top = '-9999px';
+                    ta.style.left = '-9999px';
+                    document.body.appendChild(ta);
+                    ta.focus();
+                    ta.select();
+                    try {
+                        if (document.execCommand('copy')) {
+                            onCopied();
+                        }
+                    } catch (_) {
+                        // Silently ignore if blocked by browser
+                    }
+                    document.body.removeChild(ta);
+                };
+
+                if (navigator.clipboard && window.isSecureContext) {
+                    navigator.clipboard.writeText(current.number).then(onCopied).catch(() => fallbackCopy(current.number));
+                } else {
+                    fallbackCopy(current.number);
                 }
+            },
+
+            clearPaymentProof() {
+                const input = document.querySelector('input[name="payment_proof"]');
+                if (input) {
+                    input.value = '';
+                }
+                if (this.previewUrl) {
+                    URL.revokeObjectURL(this.previewUrl);
+                }
+                this.previewUrl = null;
+                this.fileName = '';
+                this.fileSizeLabel = '';
+                this.formErrors.payment_proof = null;
             },
 
             handleFileUpload(event) {
                 const file = event.target.files[0];
                 if (!file) {
+                    if (this.previewUrl) {
+                        URL.revokeObjectURL(this.previewUrl);
+                    }
                     this.previewUrl = null;
                     this.fileName = '';
+                    this.fileSizeLabel = '';
                     return;
                 }
+
+                const maxBytes = 5 * 1024 * 1024;
+                const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
+                const allowedExts = ['jpg', 'jpeg', 'png', 'webp', 'pdf'];
+                const ext = (file.name.split('.').pop() || '').toLowerCase();
+
+                if (!allowedTypes.includes(file.type) && !allowedExts.includes(ext)) {
+                    event.target.value = '';
+                    if (this.previewUrl) URL.revokeObjectURL(this.previewUrl);
+                    this.previewUrl = null;
+                    this.fileName = '';
+                    this.fileSizeLabel = '';
+                    this.formErrors.payment_proof = 'Format file tidak didukung. Gunakan JPG, PNG, WEBP, atau PDF.';
+                    this.formErrors.step4 = 'Format bukti transfer harus berupa JPG, PNG, WEBP, atau PDF.';
+                    return;
+                }
+
+                if (file.size > maxBytes) {
+                    event.target.value = '';
+                    if (this.previewUrl) URL.revokeObjectURL(this.previewUrl);
+                    this.previewUrl = null;
+                    this.fileName = '';
+                    this.fileSizeLabel = '';
+                    const mb = (file.size / (1024 * 1024)).toFixed(1);
+                    this.formErrors.payment_proof = `Ukuran file terlalu besar (${mb} MB). Maksimal 5MB — silakan kompres atau screenshot bukti transfer.`;
+                    this.formErrors.step4 = 'Ukuran file bukti transfer melebihi batas maksimal 5MB.';
+                    return;
+                }
+
                 this.formErrors.payment_proof = null;
                 this.formErrors.step4 = null;
                 this.fileName = file.name;
+                this.fileSizeLabel = file.size >= 1024 * 1024
+                    ? (file.size / (1024 * 1024)).toFixed(2) + ' MB'
+                    : Math.max(1, Math.round(file.size / 1024)) + ' KB';
+
+                if (this.previewUrl) {
+                    URL.revokeObjectURL(this.previewUrl);
+                }
                 if (file.type.startsWith('image/')) {
                     this.previewUrl = URL.createObjectURL(file);
                 } else {

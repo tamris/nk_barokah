@@ -705,5 +705,53 @@ class BookingTest extends TestCase
         $secondResponse->assertRedirect(route('booking.success', $firstBooking->invoice_number));
         $this->assertEquals(1, Booking::whereDate('event_date', $eventDate)->count());
     }
+
+    public function test_customer_can_upload_webp_payment_proof_up_to_5mb(): void
+    {
+        Queue::fake();
+        Storage::fake('public');
+
+        $package = Package::where('base_price', '>', 0)->first();
+        $eventDate = now()->addYears(2)->addDays(50)->format('Y-m-d');
+        $file = UploadedFile::fake()->create('bukti-transfer.webp', 4500, 'image/webp');
+
+        $response = $this->post(route('booking.store'), [
+            'event_type'     => 'pernikahan',
+            'customer_name'  => 'Raka & Putri',
+            'customer_phone' => '081234567890',
+            'venue_address'  => 'Jl. Pemuda No. 7, Slawi',
+            'event_date'     => $eventDate,
+            'package_id'     => $package->id,
+            'payment_type'   => 'lunas',
+            'payment_proof'  => $file,
+        ]);
+
+        $booking = Booking::latest('id')->first();
+        $this->assertNotNull($booking);
+        $response->assertRedirect(route('booking.success', $booking->invoice_number));
+    }
+
+    public function test_payment_proof_above_5mb_is_rejected(): void
+    {
+        Queue::fake();
+        Storage::fake('public');
+
+        $package = Package::where('base_price', '>', 0)->first();
+        $eventDate = now()->addYears(2)->addDays(52)->format('Y-m-d');
+        $oversizedFile = UploadedFile::fake()->create('bukti-besar.jpg', 5500, 'image/jpeg');
+
+        $response = $this->from(route('booking.create'))->post(route('booking.store'), [
+            'event_type'     => 'pernikahan',
+            'customer_name'  => 'Raka & Putri',
+            'customer_phone' => '081234567890',
+            'venue_address'  => 'Jl. Pemuda No. 7, Slawi',
+            'event_date'     => $eventDate,
+            'package_id'     => $package->id,
+            'payment_type'   => 'lunas',
+            'payment_proof'  => $oversizedFile,
+        ]);
+
+        $response->assertSessionHasErrors('payment_proof');
+    }
 }
 

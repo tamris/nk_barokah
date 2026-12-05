@@ -86,7 +86,7 @@ class StoreBookingRequest extends FormRequest
             'addons.*.qty'   => ['nullable', 'integer', 'min:0', 'max:1000'],
             'payment_type'       => ['required', 'in:dp,lunas'],
             'nominal_dp'         => ['required_if:payment_type,dp', 'nullable', 'numeric'],
-            'payment_proof'      => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:3072'], // Max 3MB
+            'payment_proof'      => ['required', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:5120'], // Max 5MB
             'venue_address'      => ['nullable', 'string', 'max:500'],
             'address_landmark'   => ['nullable', 'string', 'max:255'],
             'parents_name'       => ['nullable', 'string', 'max:255'],
@@ -199,8 +199,8 @@ class StoreBookingRequest extends FormRequest
             'customer_phone.regex'      => 'Format nomor WhatsApp tidak valid (contoh: 081234567890).',
             'event_date.after_or_equal' => 'Tanggal acara harus hari ini atau di masa mendatang.',
             'nominal_dp.required_if'    => 'Nominal DP wajib diisi jika memilih metode pembayaran DP.',
-            'payment_proof.max'         => 'Ukuran berkas bukti transfer tidak boleh melebihi 3MB.',
-            'payment_proof.mimes'       => 'Bukti transfer harus berformat JPG, PNG, atau PDF.',
+            'payment_proof.max'         => 'Ukuran berkas bukti transfer tidak boleh melebihi 5MB.',
+            'payment_proof.mimes'       => 'Bukti transfer harus berformat JPG, PNG, WEBP, atau PDF.',
         ];
     }
 }
