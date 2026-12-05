@@ -567,6 +567,14 @@ document.addEventListener('alpine:init', () => {
             this.packageModal.display_price = new Intl.NumberFormat('id-ID').format(num);
             e.target.value = this.packageModal.display_price;
         },
+        get canSubmitPackage() {
+            const p = this.packageModal;
+            return Boolean(String(p.name || '').trim())
+                && p.base_price !== ''
+                && p.base_price !== null
+                && p.base_price !== undefined
+                && Number(p.base_price) >= 0;
+        },
         closePackageModal() {
             this.packageModal.open = false;
         },
@@ -643,7 +651,7 @@ document.addEventListener('alpine:init', () => {
         manualBookingModal: {
             open: false,
             action: config.bookingStoreUrl || '/admin/bookings',
-            event_type: 'pernikahan',
+            event_type: '',
             customer_name: '',
             child_name: '',
             customer_phone: '',
@@ -663,17 +671,17 @@ document.addEventListener('alpine:init', () => {
             address_landmark: '',
             survey_requested: false,
             survey_date: '',
-            survey_time_slot: 'morning',
+            survey_time_slot: '',
             operational_notes: '',
             transport_fee: 0,
             transport_display: '',
             discount_percent: 0,
             owner_discount: 0,
             owner_discount_display: '',
-            payment_type: 'dp',
-            nominal_dp: config.minDpAmount || 1000000,
-            nominal_dp_display: new Intl.NumberFormat('id-ID').format(config.minDpAmount || 1000000),
-            status: 'confirmed',
+            payment_type: '',
+            nominal_dp: 0,
+            nominal_dp_display: '',
+            status: '',
             addons: [],
             openMenu: null,
             addonSearch: '',
@@ -689,15 +697,12 @@ document.addEventListener('alpine:init', () => {
             this.manualBookingModal.openMenu = null;
         },
         resetManualBookingDraft(keepOpen = true) {
-            const activePkgs = (this.packagesList || []).filter(p => p.is_active);
-            const defaultPkgId = activePkgs.length > 0 ? String(activePkgs[0].id) : '';
             const defaultDate = this.addDaysToIso(this.todayIso, 3);
-            const minDp = Math.round(Number(config.minDpAmount || 1000000));
             this._manualBookingInitialized = true;
             this.manualBookingModal = {
                 open: Boolean(keepOpen),
                 action: config.bookingStoreUrl || '/admin/bookings',
-                event_type: 'pernikahan',
+                event_type: '',
                 customer_name: '',
                 child_name: '',
                 customer_phone: '',
@@ -706,7 +711,7 @@ document.addEventListener('alpine:init', () => {
                 event_date: defaultDate,
                 event_end_date: defaultDate,
                 package_mode: 'catalog',
-                package_id: defaultPkgId,
+                package_id: '',
                 custom_package_name: '',
                 custom_package_price: 0,
                 custom_package_price_display: '',
@@ -717,27 +722,45 @@ document.addEventListener('alpine:init', () => {
                 address_landmark: '',
                 survey_requested: false,
                 survey_date: '',
-                survey_time_slot: 'morning',
+                survey_time_slot: '',
                 operational_notes: '',
                 transport_fee: 0,
                 transport_display: '',
                 discount_percent: 0,
                 owner_discount: 0,
                 owner_discount_display: '',
-                payment_type: 'dp',
-                nominal_dp: minDp,
-                nominal_dp_display: minDp > 0 ? new Intl.NumberFormat('id-ID').format(minDp) : '',
-                status: 'confirmed',
+                payment_type: '',
+                nominal_dp: 0,
+                nominal_dp_display: '',
+                status: '',
                 addons: [],
                 openMenu: null,
                 addonSearch: '',
                 formError: ''
             };
         },
+        selectManualPaymentType(type) {
+            const m = this.manualBookingModal;
+            m.payment_type = type;
+            m.openMenu = null;
+            m.formError = '';
+            if (type === 'tempo') {
+                m.nominal_dp = 0;
+                m.nominal_dp_display = '';
+            } else if (type === 'dp' && !m.nominal_dp) {
+                const minDp = Math.round(Number(config.minDpAmount || 1000000));
+                m.nominal_dp = minDp;
+                m.nominal_dp_display = minDp > 0 ? new Intl.NumberFormat('id-ID').format(minDp) : '';
+            }
+        },
         get hasManualBookingDraft() {
             const m = this.manualBookingModal;
             return Boolean(
-                (m.customer_name && m.customer_name.trim())
+                m.event_type
+                || m.package_id
+                || m.payment_type
+                || m.status
+                || (m.customer_name && m.customer_name.trim())
                 || (m.customer_phone && m.customer_phone.trim())
                 || (m.customer_email && m.customer_email.trim())
                 || (m.venue_address && m.venue_address.trim())
@@ -789,9 +812,6 @@ document.addEventListener('alpine:init', () => {
                 if (m.addons.length === 0) {
                     this.addManualAddonRow();
                 }
-            } else if (!m.package_id) {
-                const activePkgs = (this.packagesList || []).filter(p => p.is_active);
-                if (activePkgs.length > 0) m.package_id = String(activePkgs[0].id);
             }
         },
         syncManualEndDate() {
@@ -804,11 +824,9 @@ document.addEventListener('alpine:init', () => {
             }
         },
         addManualAddonRow() {
-            const activeAddons = (this.addonsList || []).filter(a => a.is_active);
-            const firstId = activeAddons.length > 0 ? String(activeAddons[0].id) : '';
             this.manualBookingModal.addons.push({
                 uid: Date.now() + '-' + Math.random().toString(36).slice(2, 6),
-                id: firstId,
+                id: '',
                 qty: 1
             });
         },
@@ -890,8 +908,8 @@ document.addEventListener('alpine:init', () => {
             return Math.max(0, afterVendor - ownerDisc);
         },
         get manualAmountPaid() {
+            if (!this.manualBookingModal.payment_type || this.manualBookingModal.payment_type === 'tempo') return 0;
             if (this.manualBookingModal.payment_type === 'lunas') return this.manualGrandTotal;
-            if (this.manualBookingModal.payment_type === 'tempo') return 0;
             return Math.min(this.manualGrandTotal, Math.max(0, Number(this.manualBookingModal.nominal_dp || 0)));
         },
         get manualRemaining() {
@@ -908,39 +926,92 @@ document.addEventListener('alpine:init', () => {
                 return bStart <= end && bEnd >= start;
             }).length;
         },
+        get canSubmitManualBooking() {
+            const m = this.manualBookingModal;
+            if (!m.event_type) return false;
+            if (!String(m.customer_name || '').trim()) return false;
+            if (String(m.customer_phone || '').replace(/\D/g, '').length < 8) return false;
+            if (!m.event_date || (this.todayIso && m.event_date < this.todayIso)) return false;
+            if (m.event_end_date && m.event_end_date < m.event_date) return false;
+            if (m.survey_requested && (!m.survey_date || !m.survey_time_slot)) return false;
+
+            const addons = m.addons || [];
+            if (addons.some(r => !r.id || Number(r.qty) < 1)) return false;
+
+            if (m.event_type === 'sewa_alat') {
+                if (addons.length === 0) return false;
+            } else if (m.package_mode === 'custom') {
+                if (!String(m.custom_package_name || '').trim()) return false;
+                if (Number(m.custom_package_price || 0) <= 0) return false;
+            } else {
+                if (!m.package_id) return false;
+            }
+
+            if (!m.payment_type) return false;
+            if (!m.status) return false;
+
+            return true;
+        },
         validateManualBookingSubmit(e) {
             const m = this.manualBookingModal;
             m.formError = '';
-            if (m.event_date && this.todayIso && m.event_date < this.todayIso) {
+            const fail = (idMsg, enMsg) => {
                 e.preventDefault();
-                m.formError = this.locale === 'id'
-                    ? 'Tanggal mulai acara tidak boleh lebih lama dari hari ini.'
-                    : 'Event start date cannot be in the past.';
+                m.formError = this.locale === 'id' ? idMsg : enMsg;
+                const scroller = e.target?.querySelector('.overflow-y-auto');
+                if (scroller) scroller.scrollTo({ top: 0, behavior: 'smooth' });
                 return false;
+            };
+            if (!m.event_type) {
+                return fail(
+                    'Silakan pilih jenis acara terlebih dahulu.',
+                    'Please select an event type first.'
+                );
+            }
+            if (m.event_date && this.todayIso && m.event_date < this.todayIso) {
+                return fail(
+                    'Tanggal mulai acara tidak boleh lebih lama dari hari ini.',
+                    'Event start date cannot be in the past.'
+                );
+            }
+            if (m.survey_requested && !m.survey_time_slot) {
+                return fail(
+                    'Silakan pilih waktu survei lokasi terlebih dahulu.',
+                    'Please select a survey time slot first.'
+                );
             }
             if (m.event_type === 'sewa_alat') {
                 const validRows = (m.addons || []).filter(r => r.id && Number(r.qty) > 0);
                 if (validRows.length === 0) {
-                    e.preventDefault();
-                    m.formError = this.locale === 'id'
-                        ? 'Tambahkan minimal 1 item alat untuk pesanan Sewa Alat Lepas.'
-                        : 'Please add at least 1 equipment item for Equipment Rental Only.';
-                    return false;
+                    return fail(
+                        'Tambahkan minimal 1 item alat untuk pesanan Sewa Alat Lepas.',
+                        'Please add at least 1 equipment item for Equipment Rental Only.'
+                    );
                 }
             } else if (m.package_mode === 'custom') {
                 if (!String(m.custom_package_name || '').trim()) {
-                    e.preventDefault();
-                    m.formError = this.locale === 'id'
-                        ? 'Isi nama paket custom / khusus vendor terlebih dahulu.'
-                        : 'Please enter the custom package name.';
-                    return false;
+                    return fail(
+                        'Isi nama paket custom / khusus vendor terlebih dahulu.',
+                        'Please enter the custom package name.'
+                    );
                 }
             } else if (!m.package_id) {
-                e.preventDefault();
-                m.formError = this.locale === 'id'
-                    ? 'Silakan pilih paket tenda terlebih dahulu.'
-                    : 'Please select a tent package first.';
-                return false;
+                return fail(
+                    'Silakan pilih paket tenda terlebih dahulu.',
+                    'Please select a tent package first.'
+                );
+            }
+            if (!m.payment_type) {
+                return fail(
+                    'Silakan pilih tipe pembayaran terlebih dahulu.',
+                    'Please select a payment type first.'
+                );
+            }
+            if (!m.status) {
+                return fail(
+                    'Silakan pilih status awal pesanan terlebih dahulu.',
+                    'Please select an initial booking status first.'
+                );
             }
             return true;
         },
@@ -1165,6 +1236,16 @@ document.addEventListener('alpine:init', () => {
             this.addonModal.isCustomUnit = true;
             this.addonModal.unitMenuOpen = false;
             this.addonModal.formError = '';
+        },
+        get canSubmitAddon() {
+            const a = this.addonModal;
+            return Boolean(String(a.name || '').trim())
+                && Boolean(a.category)
+                && Boolean(String(a.unit || '').trim())
+                && a.unit_price !== ''
+                && a.unit_price !== null
+                && a.unit_price !== undefined
+                && Number(a.unit_price) >= 0;
         },
         validateAddonModalSubmit(e) {
             this.addonModal.formError = '';

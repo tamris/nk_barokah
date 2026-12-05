@@ -22,17 +22,14 @@
              x-transition:leave-end="opacity-0 scale-95 translate-y-2">
 
             <!-- Sticky Modal Header -->
-            <div class="px-5 sm:px-7 py-4 sm:py-5 border-b border-[#EFF4F2] flex items-start justify-between gap-3 shrink-0">
-                <div class="flex items-center gap-3.5">
-                    <div class="w-11 h-11 rounded-2xl bg-brand-50 border border-brand-100 text-brand-700 flex items-center justify-center shrink-0 shadow-2xs">
+            <div class="px-5 sm:px-7 py-4 border-b border-[#EFF4F2] flex items-center justify-between gap-3 shrink-0">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-2xl bg-brand-50 border border-brand-100 text-brand-700 flex items-center justify-center shrink-0 shadow-2xs">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M12 4v16m8-8H4"/>
                         </svg>
                     </div>
-                    <div>
-                        <h3 class="text-base sm:text-lg font-bold text-slate-900 tracking-tight">{{ __('admin.manual_booking.title') }}</h3>
-                        <p class="text-xs text-slate-500 mt-0.5">{{ __('admin.manual_booking.subtitle') }}</p>
-                    </div>
+                    <h3 class="text-base sm:text-lg font-bold text-slate-900 tracking-tight">{{ __('admin.manual_booking.title') }}</h3>
                 </div>
                 <button type="button" @click="closeManualBookingModal()"
                         class="w-8 h-8 rounded-full bg-[#F4F7F6] hover:bg-[#EAEFEA] text-slate-500 hover:text-slate-800 flex items-center justify-center transition cursor-pointer shrink-0">
@@ -66,14 +63,16 @@
                                 <input type="hidden" name="event_type" :value="manualBookingModal.event_type">
                                 <button type="button" @click="toggleManualMenu('event_type')"
                                         :class="manualBookingModal.openMenu === 'event_type' ? 'border-brand-600 ring-2 ring-brand-600/15 bg-white' : 'border-[#E5ECE9] bg-[#F8FAFA] hover:border-brand-300'"
-                                        class="w-full px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm text-slate-800 font-medium flex items-center justify-between gap-2 transition cursor-pointer text-left">
-                                    <span class="truncate" x-text="{
+                                        class="w-full px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm font-medium flex items-center justify-between gap-2 transition cursor-pointer text-left">
+                                    <span class="truncate"
+                                          :class="manualBookingModal.event_type ? 'text-slate-800' : 'text-slate-400'"
+                                          x-text="{
                                         pernikahan: '{{ __('admin.manual_booking.type_pernikahan') }}',
                                         khitanan: '{{ __('admin.manual_booking.type_khitanan') }}',
                                         tasyakuran: '{{ __('admin.manual_booking.type_tasyakuran') }}',
                                         instansi: '{{ __('admin.manual_booking.type_instansi') }}',
                                         sewa_alat: '{{ __('admin.manual_booking.type_sewa_alat') }}'
-                                    }[manualBookingModal.event_type] || ''"></span>
+                                    }[manualBookingModal.event_type] || '{{ __('admin.manual_booking.event_type_ph') }}'"></span>
                                     <svg class="w-4 h-4 text-slate-400 shrink-0 transition-transform duration-200"
                                          :class="manualBookingModal.openMenu === 'event_type' ? 'rotate-180 text-brand-600' : ''"
                                          fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -135,7 +134,6 @@
                                 <input type="email" name="customer_email" x-model="manualBookingModal.customer_email" maxlength="100"
                                        placeholder="{{ __('admin.manual_booking.customer_email_ph') }}"
                                        class="w-full rounded-xl border border-[#E5ECE9] bg-[#F8FAFA] px-3.5 py-2.5 text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:border-brand-500 focus:bg-white focus:outline-none">
-                                <p class="text-[10px] text-slate-400 mt-1">{{ __('admin.manual_booking.customer_email_hint') }}</p>
                             </div>
 
                             <div x-show="manualBookingModal.event_type === 'khitanan'" x-cloak class="sm:col-span-2">
@@ -178,14 +176,14 @@
                         </div>
 
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                            <div class="sm:col-span-2">
+                            <div>
                                 <label class="block text-xs font-semibold text-slate-700 mb-1.5">{{ __('admin.manual_booking.venue_address') }}</label>
-                                <textarea name="venue_address" rows="2" x-model="manualBookingModal.venue_address"
-                                          placeholder="{{ __('admin.manual_booking.venue_address_ph') }}"
-                                          class="w-full rounded-xl border border-[#E5ECE9] bg-[#F8FAFA] px-3.5 py-2.5 text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:border-brand-500 focus:bg-white focus:outline-none"></textarea>
+                                <input type="text" name="venue_address" x-model="manualBookingModal.venue_address"
+                                       placeholder="{{ __('admin.manual_booking.venue_address_ph') }}"
+                                       class="w-full rounded-xl border border-[#E5ECE9] bg-[#F8FAFA] px-3.5 py-2.5 text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:border-brand-500 focus:bg-white focus:outline-none">
                             </div>
 
-                            <div class="sm:col-span-2">
+                            <div>
                                 <label class="block text-xs font-semibold text-slate-700 mb-1.5">{{ __('admin.manual_booking.landmark') }}</label>
                                 <input type="text" name="address_landmark" x-model="manualBookingModal.address_landmark"
                                        placeholder="{{ __('admin.manual_booking.landmark_ph') }}"
@@ -203,23 +201,25 @@
 
                             <div x-show="manualBookingModal.survey_requested" x-cloak class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                                 <div>
-                                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">{{ __('admin.manual_booking.survey_date') }}</label>
+                                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">{{ __('admin.manual_booking.survey_date') }} <span class="text-rose-500">*</span></label>
                                     <input type="date" name="survey_date" x-model="manualBookingModal.survey_date" :min="todayIso" :max="manualBookingModal.event_date"
                                            class="w-full rounded-xl border border-[#E5ECE9] bg-white px-3 py-2 text-xs text-slate-800 focus:border-brand-500 focus:outline-none">
                                 </div>
 
                                 <!-- Custom Dropdown: Survey Time Slot -->
                                 <div class="relative" @click.away="if (manualBookingModal.openMenu === 'survey_slot') manualBookingModal.openMenu = null">
-                                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">{{ __('admin.manual_booking.survey_slot') }}</label>
+                                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">{{ __('admin.manual_booking.survey_slot') }} <span class="text-rose-500">*</span></label>
                                     <input type="hidden" name="survey_time_slot" :value="manualBookingModal.survey_time_slot">
                                     <button type="button" @click="toggleManualMenu('survey_slot')"
                                             :class="manualBookingModal.openMenu === 'survey_slot' ? 'border-brand-600 ring-2 ring-brand-600/15' : 'border-[#E5ECE9] hover:border-brand-300'"
-                                            class="w-full px-3 py-2 rounded-xl border bg-white text-xs text-slate-800 font-medium flex items-center justify-between gap-2 transition cursor-pointer text-left">
-                                        <span class="truncate" x-text="{
+                                            class="w-full px-3 py-2 rounded-xl border bg-white text-xs font-medium flex items-center justify-between gap-2 transition cursor-pointer text-left">
+                                        <span class="truncate"
+                                              :class="manualBookingModal.survey_time_slot ? 'text-slate-800' : 'text-slate-400'"
+                                              x-text="{
                                             morning: '{{ __('admin.survey_slots.morning') }}',
                                             afternoon: '{{ __('admin.survey_slots.afternoon') }}',
                                             flexible: '{{ __('admin.survey_slots.flexible') }}'
-                                        }[manualBookingModal.survey_time_slot] || ''"></span>
+                                        }[manualBookingModal.survey_time_slot] || '{{ __('admin.manual_booking.survey_slot_ph') }}'"></span>
                                         <svg class="w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform duration-200"
                                              :class="manualBookingModal.openMenu === 'survey_slot' ? 'rotate-180 text-brand-600' : ''"
                                              fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -371,7 +371,6 @@
                                                   x-model="manualBookingModal.custom_package_details" maxlength="2000"
                                                   placeholder="{{ __('admin.manual_booking.custom_pkg_details_ph') }}"
                                                   class="w-full rounded-xl border border-[#E5ECE9] bg-white px-3 py-2 text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:border-brand-500 focus:outline-none"></textarea>
-                                        <p class="text-[10px] text-slate-400 mt-1">{{ __('admin.manual_booking.custom_pkg_hint') }}</p>
                                     </div>
                                 </div>
                             </div>
@@ -402,23 +401,17 @@
                         </div>
 
                         <!-- Dynamic Add-on Rows (Searchable Custom Dropdown per Row) -->
-                        <div class="p-4 rounded-2xl bg-[#F8FAFA] border border-[#E8EFED] space-y-3">
+                        <div class="p-3.5 rounded-2xl bg-[#F8FAFA] border border-[#E8EFED] space-y-2.5">
                             <div class="flex items-center justify-between gap-2">
-                                <div>
-                                    <p class="text-xs font-bold text-slate-800">{{ __('admin.manual_booking.addons_label') }}</p>
-                                    <p x-show="manualBookingModal.event_type === 'sewa_alat'" class="text-[11px] text-amber-700 font-medium">
-                                        {{ __('admin.manual_booking.addons_required_hint') }}
-                                    </p>
-                                </div>
+                                <p class="text-xs font-bold text-slate-800">
+                                    {{ __('admin.manual_booking.addons_label') }}
+                                    <span x-show="manualBookingModal.event_type === 'sewa_alat'" class="text-rose-500">*</span>
+                                </p>
                                 <button type="button" @click="addManualAddonRow()"
                                         class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-brand-50 hover:bg-brand-100 text-brand-700 text-xs font-bold transition cursor-pointer">
                                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
                                     <span>{{ __('admin.manual_booking.add_item_btn') }}</span>
                                 </button>
-                            </div>
-
-                            <div x-show="manualBookingModal.addons.length === 0" class="text-[11px] text-slate-400 py-1">
-                                {{ __('admin.manual_booking.no_addons_yet') }}
                             </div>
 
                             <div class="space-y-2" x-show="manualBookingModal.addons.length > 0">
@@ -541,8 +534,14 @@
                                 <input type="hidden" name="payment_type" :value="manualBookingModal.payment_type">
                                 <button type="button" @click="toggleManualMenu('payment_type')"
                                         :class="manualBookingModal.openMenu === 'payment_type' ? 'border-brand-600 ring-2 ring-brand-600/15 bg-white' : 'border-[#E5ECE9] bg-[#F8FAFA] hover:border-brand-300'"
-                                        class="w-full px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm text-slate-800 font-medium flex items-center justify-between gap-2 transition cursor-pointer text-left">
-                                    <span class="truncate" x-text="manualBookingModal.payment_type === 'lunas' ? '{{ __('admin.manual_booking.payment_lunas') }}' : (manualBookingModal.payment_type === 'tempo' ? '{{ __('admin.manual_booking.payment_tempo') }}' : '{{ __('admin.manual_booking.payment_dp') }}')"></span>
+                                        class="w-full px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm font-medium flex items-center justify-between gap-2 transition cursor-pointer text-left">
+                                    <span class="truncate"
+                                          :class="manualBookingModal.payment_type ? 'text-slate-800' : 'text-slate-400'"
+                                          x-text="{
+                                        dp: '{{ __('admin.manual_booking.payment_dp') }}',
+                                        tempo: '{{ __('admin.manual_booking.payment_tempo') }}',
+                                        lunas: '{{ __('admin.manual_booking.payment_lunas') }}'
+                                    }[manualBookingModal.payment_type] || '{{ __('admin.manual_booking.payment_type_ph') }}'"></span>
                                     <svg class="w-4 h-4 text-slate-400 shrink-0 transition-transform duration-200"
                                          :class="manualBookingModal.openMenu === 'payment_type' ? 'rotate-180 text-brand-600' : ''"
                                          fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -554,19 +553,19 @@
                                      x-transition:enter-start="opacity-0 translate-y-1 scale-98"
                                      x-transition:enter-end="opacity-100 translate-y-0 scale-100"
                                      class="absolute left-0 right-0 bottom-full mb-1.5 bg-white rounded-2xl shadow-xl border border-[#EAF0EE] py-1.5 z-50">
-                                    <button type="button" @click="manualBookingModal.payment_type = 'dp'; manualBookingModal.openMenu = null"
+                                    <button type="button" @click="selectManualPaymentType('dp')"
                                             :class="manualBookingModal.payment_type === 'dp' ? 'bg-brand-50 text-brand-700 font-semibold' : 'text-slate-700 hover:bg-[#F6F8F7]'"
                                             class="w-full text-left px-4 py-2 text-xs transition flex items-center justify-between gap-2 cursor-pointer">
                                         <span>{{ __('admin.manual_booking.payment_dp') }}</span>
                                         <span x-show="manualBookingModal.payment_type === 'dp'" class="text-brand-600 font-bold">✓</span>
                                     </button>
-                                    <button type="button" @click="manualBookingModal.payment_type = 'tempo'; manualBookingModal.nominal_dp = 0; manualBookingModal.nominal_dp_display = ''; manualBookingModal.openMenu = null"
+                                    <button type="button" @click="selectManualPaymentType('tempo')"
                                             :class="manualBookingModal.payment_type === 'tempo' ? 'bg-amber-50 text-amber-800 font-semibold' : 'text-slate-700 hover:bg-[#F6F8F7]'"
                                             class="w-full text-left px-4 py-2 text-xs transition flex items-center justify-between gap-2 cursor-pointer">
                                         <span>{{ __('admin.manual_booking.payment_tempo') }}</span>
                                         <span x-show="manualBookingModal.payment_type === 'tempo'" class="text-amber-600 font-bold">✓</span>
                                     </button>
-                                    <button type="button" @click="manualBookingModal.payment_type = 'lunas'; manualBookingModal.openMenu = null"
+                                    <button type="button" @click="selectManualPaymentType('lunas')"
                                             :class="manualBookingModal.payment_type === 'lunas' ? 'bg-brand-50 text-brand-700 font-semibold' : 'text-slate-700 hover:bg-[#F6F8F7]'"
                                             class="w-full text-left px-4 py-2 text-xs transition flex items-center justify-between gap-2 cursor-pointer">
                                         <span>{{ __('admin.manual_booking.payment_lunas') }}</span>
@@ -584,11 +583,14 @@
                                 <input type="hidden" name="status" :value="manualBookingModal.status">
                                 <button type="button" @click="toggleManualMenu('status')"
                                         :class="manualBookingModal.openMenu === 'status' ? 'border-brand-600 ring-2 ring-brand-600/15 bg-white' : 'border-[#E5ECE9] bg-[#F8FAFA] hover:border-brand-300'"
-                                        class="w-full px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm text-slate-800 font-medium flex items-center justify-between gap-2 transition cursor-pointer text-left">
+                                        class="w-full px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm font-medium flex items-center justify-between gap-2 transition cursor-pointer text-left">
                                     <span class="inline-flex items-center gap-2 truncate">
-                                        <span class="w-2 h-2 rounded-full shrink-0"
+                                        <span x-show="manualBookingModal.status"
+                                              class="w-2 h-2 rounded-full shrink-0"
                                               :class="manualBookingModal.status === 'confirmed' ? 'bg-emerald-500' : 'bg-blue-500'"></span>
-                                        <span class="truncate" x-text="manualBookingModal.status === 'confirmed' ? '{{ __('admin.manual_booking.status_confirmed') }}' : '{{ __('admin.manual_booking.status_pending') }}'"></span>
+                                        <span class="truncate"
+                                              :class="manualBookingModal.status ? 'text-slate-800' : 'text-slate-400'"
+                                              x-text="manualBookingModal.status === 'confirmed' ? '{{ __('admin.manual_booking.status_confirmed') }}' : (manualBookingModal.status === 'pending_verification' ? '{{ __('admin.manual_booking.status_pending') }}' : '{{ __('admin.manual_booking.initial_status_ph') }}')"></span>
                                     </span>
                                     <svg class="w-4 h-4 text-slate-400 shrink-0 transition-transform duration-200"
                                          :class="manualBookingModal.openMenu === 'status' ? 'rotate-180 text-brand-600' : ''"
@@ -629,14 +631,12 @@
                                        @input="formatManualMoney('nominal_dp', 'nominal_dp_display', $event)"
                                        placeholder="0"
                                        class="w-full rounded-xl border border-[#E5ECE9] bg-[#F8FAFA] px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-slate-800 placeholder-slate-400 focus:border-brand-500 focus:bg-white focus:outline-none">
-                                <p class="text-[10px] text-slate-400 mt-1">{{ __('admin.manual_booking.nominal_dp_hint') }}</p>
                             </div>
 
                             <div :class="manualBookingModal.payment_type !== 'dp' ? 'sm:col-span-2' : ''">
                                 <label class="block text-xs font-semibold text-slate-700 mb-1.5">{{ __('admin.manual_booking.payment_proof') }}</label>
                                 <input type="file" name="payment_proof" accept=".jpg,.jpeg,.png,.webp,.pdf"
                                        class="w-full rounded-xl border border-[#E5ECE9] bg-[#F8FAFA] px-3 py-2 text-xs text-slate-600 file:mr-2.5 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-brand-50 file:text-brand-700 hover:file:bg-brand-100">
-                                <p class="text-[10px] text-slate-400 mt-1">{{ __('admin.manual_booking.payment_proof_hint') }}</p>
                             </div>
                         </div>
                     </div>
@@ -676,7 +676,8 @@
                                 {{ __('admin.detail.cancel') }}
                             </button>
                             <button type="submit"
-                                    class="px-6 py-2.5 rounded-full bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs transition shadow-pill cursor-pointer active:scale-95">
+                                    :disabled="!canSubmitManualBooking"
+                                    class="px-6 py-2.5 rounded-full bg-brand-600 hover:bg-brand-700 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-brand-600 disabled:shadow-none text-white font-bold text-xs transition shadow-pill cursor-pointer active:scale-95">
                                 {{ __('admin.manual_booking.submit_btn') }}
                             </button>
                         </div>

@@ -41,6 +41,16 @@ class AdminSettingsController extends Controller
             $request->merge(['transport_fee_per_tier' => $cleanTransport !== '' ? (float) $cleanTransport : 300000]);
         }
 
+        if ($request->has('admin_whatsapp')) {
+            $cleanWa = preg_replace('/[^\d]/', '', (string) $request->input('admin_whatsapp'));
+            if ($cleanWa !== '') {
+                if (str_starts_with($cleanWa, '0')) {
+                    $cleanWa = '62' . substr($cleanWa, 1);
+                }
+                $request->merge(['admin_whatsapp' => $cleanWa]);
+            }
+        }
+
         $validated = $request->validate([
             'standard_package_max_days' => ['required', 'integer', 'min:1', 'max:14'],
             'extra_day_charge_rate'     => ['required', 'numeric', 'min:0', 'max:100'],

@@ -186,13 +186,11 @@
                     <thead>
                         <tr class="text-xs font-semibold text-slate-600 border-b border-[#EFF4F2]">
                             <th class="py-4 px-5">{{ __('admin.cash_flow.col_date') }}</th>
-                            <th class="py-4 px-4">{{ __('admin.cash_flow.col_source') }}</th>
                             <th class="py-4 px-4">{{ __('admin.cash_flow.col_category') }}</th>
                             <th class="py-4 px-4">{{ __('admin.cash_flow.col_desc') }}</th>
-                            <th class="py-4 px-4 text-right">{{ __('admin.cash_flow.col_in') }}</th>
-                            <th class="py-4 px-4 text-right">{{ __('admin.cash_flow.col_out') }}</th>
+                            <th class="py-4 px-4 text-right">{{ __('admin.cash_flow.col_amount') }}</th>
                             <th class="py-4 px-4 text-right">{{ __('admin.cash_flow.col_balance') }}</th>
-                            <th class="py-4 px-5 text-right">{{ __('admin.cash_flow.col_actions') }}</th>
+                            <th class="py-4 px-4 w-12"></th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-[#F1F5F4]">
@@ -210,27 +208,23 @@
                                     </template>
                                 </td>
                                 <td class="py-3.5 px-4 whitespace-nowrap">
-                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold"
+                                    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold"
                                           :class="tx.source === 'booking'
                                             ? 'bg-[#E6F6EF] text-emerald-700'
-                                            : (tx.source === 'crew_wage' ? 'bg-amber-50 text-amber-700' : 'bg-[#EEF4F2] text-slate-700')"
-                                          x-text="tx.source === 'booking' ? '{{ __('admin.cash_flow.source_booking') }}' : (tx.source === 'crew_wage' ? '{{ __('admin.cash_flow.source_wage') }}' : '{{ __('admin.cash_flow.source_manual') }}')"></span>
+                                            : (tx.source === 'crew_wage' ? 'bg-amber-50 text-amber-700' : (tx.type === 'income' ? 'bg-[#E6F6EF] text-emerald-700' : 'bg-[#EEF4F2] text-slate-700'))"
+                                          x-text="tx.category"></span>
                                 </td>
-                                <td class="py-3.5 px-4 whitespace-nowrap">
-                                    <span class="text-xs font-semibold text-slate-800" x-text="tx.category"></span>
-                                </td>
-                                <td class="py-3.5 px-4 max-w-xs">
+                                <td class="py-3.5 px-4 max-w-md">
                                     <p class="text-xs font-medium text-slate-800 truncate" x-text="tx.description"></p>
-                                    <p class="text-[11px] text-slate-400 truncate mt-0.5" x-show="tx.notes" x-text="tx.notes"></p>
+                                    <p class="text-[11px] text-slate-400 truncate mt-0.5" x-show="tx.notes && tx.source !== 'booking'" x-text="tx.notes"></p>
                                 </td>
-                                <td class="py-3.5 px-4 whitespace-nowrap text-right font-mono text-xs font-bold text-emerald-700 tabular-nums"
-                                    x-text="tx.cash_in > 0 ? '+' + formatRupiah(tx.cash_in) : '—'"></td>
-                                <td class="py-3.5 px-4 whitespace-nowrap text-right font-mono text-xs font-bold text-rose-600 tabular-nums"
-                                    x-text="tx.cash_out > 0 ? '-' + formatRupiah(tx.cash_out) : '—'"></td>
+                                <td class="py-3.5 px-4 whitespace-nowrap text-right font-mono text-xs font-bold tabular-nums"
+                                    :class="tx.type === 'income' ? 'text-emerald-700' : 'text-rose-600'"
+                                    x-text="(tx.type === 'income' ? '+' : '-') + formatRupiah(tx.amount)"></td>
                                 <td class="py-3.5 px-4 whitespace-nowrap text-right font-mono text-xs font-extrabold tabular-nums"
                                     :class="tx.running_balance >= 0 ? 'text-slate-900' : 'text-rose-600'"
                                     x-text="formatRupiah(tx.running_balance)"></td>
-                                <td class="py-3.5 px-5 whitespace-nowrap text-right">
+                                <td class="py-3.5 px-4 whitespace-nowrap text-right">
                                     <template x-if="tx.deletable">
                                         <button type="button"
                                                 @click="triggerConfirm(
@@ -249,20 +243,13 @@
                                             </svg>
                                         </button>
                                     </template>
-                                    <template x-if="!tx.deletable && tx.booking_id">
-                                        <button type="button" @click="openBookingById(tx.booking_id)"
-                                                class="text-[11px] font-semibold text-brand-700 hover:underline cursor-pointer">
-                                            {{ __('admin.cash_flow.view_booking') }}
-                                        </button>
-                                    </template>
                                 </td>
                             </tr>
                         </template>
 
                         <tr x-show="filteredCashFlowUi.length === 0">
-                            <td colspan="8" class="py-12 text-center space-y-1.5">
-                                <p class="text-xs font-semibold text-slate-600">{{ __('admin.cash_flow.empty_title') }}</p>
-                                <p class="text-[11px] text-slate-400">{{ __('admin.cash_flow.empty_hint') }}</p>
+                            <td colspan="6" class="py-12 text-center">
+                                <p class="text-xs font-semibold text-slate-500">{{ __('admin.cash_flow.empty_title') }}</p>
                             </td>
                         </tr>
                     </tbody>
@@ -281,11 +268,10 @@
                                 <span class="px-2 py-0.5 rounded-full text-[10px] font-bold"
                                       :class="tx.source === 'booking'
                                         ? 'bg-[#E6F6EF] text-emerald-700'
-                                        : (tx.source === 'crew_wage' ? 'bg-amber-50 text-amber-700' : 'bg-[#EEF4F2] text-slate-700')"
-                                      x-text="tx.source === 'booking' ? '{{ __('admin.cash_flow.source_booking') }}' : (tx.source === 'crew_wage' ? '{{ __('admin.cash_flow.source_wage') }}' : '{{ __('admin.cash_flow.source_manual') }}')"></span>
+                                        : (tx.source === 'crew_wage' ? 'bg-amber-50 text-amber-700' : (tx.type === 'income' ? 'bg-[#E6F6EF] text-emerald-700' : 'bg-[#EEF4F2] text-slate-700'))"
+                                      x-text="tx.category"></span>
                             </div>
-                            <p class="text-xs font-bold text-slate-900 mt-1" x-text="tx.category"></p>
-                            <p class="text-xs text-slate-500 mt-0.5 line-clamp-2" x-text="tx.description"></p>
+                            <p class="text-xs font-semibold text-slate-800 mt-1.5 line-clamp-2" x-text="tx.description"></p>
                         </div>
                         <div class="text-right shrink-0">
                             <p class="font-mono text-sm font-extrabold whitespace-nowrap tabular-nums"
@@ -325,9 +311,8 @@
                 </div>
             </template>
 
-            <div x-show="filteredCashFlowUi.length === 0" class="bg-white rounded-[22px] p-8 shadow-card border border-[#EDF2F0] text-center space-y-1">
-                <p class="text-xs font-semibold text-slate-600">{{ __('admin.cash_flow.empty_title') }}</p>
-                <p class="text-[11px] text-slate-400">{{ __('admin.cash_flow.empty_hint') }}</p>
+            <div x-show="filteredCashFlowUi.length === 0" class="bg-white rounded-[22px] p-8 shadow-card border border-[#EDF2F0] text-center">
+                <p class="text-xs font-semibold text-slate-500">{{ __('admin.cash_flow.empty_title') }}</p>
             </div>
         </div>
     </div>

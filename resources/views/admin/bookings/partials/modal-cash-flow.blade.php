@@ -30,10 +30,7 @@
                                   :d="cashFlowModal.type === 'income' ? 'M7 11l5-5m0 0l5 5m-5-5v12' : 'M17 13l-5 5m0 0l-5-5m5 5V6'"/>
                         </svg>
                     </div>
-                    <div class="min-w-0">
-                        <h3 class="text-[15px] sm:text-base font-bold text-slate-900 tracking-tight truncate">{{ __('admin.cash_flow.modal_title') }}</h3>
-                        <p class="text-[11px] text-slate-500 mt-0.5 truncate">{{ __('admin.cash_flow.modal_subtitle') }}</p>
-                    </div>
+                    <h3 class="text-[15px] sm:text-base font-bold text-slate-900 tracking-tight truncate">{{ __('admin.cash_flow.modal_title') }}</h3>
                 </div>
                 <button type="button" @click="closeCashFlowModal()"
                         class="w-8 h-8 rounded-full bg-[#F4F7F6] hover:bg-[#EAEFEA] text-slate-500 hover:text-slate-800 flex items-center justify-center transition cursor-pointer shrink-0">

@@ -42,6 +42,19 @@ class Booking extends Model
         'whatsapp_url',
     ];
 
+    public static function formatDisplayPhone(?string $raw): string
+    {
+        $digits = preg_replace('/[^\d]/', '', (string) $raw);
+        if ($digits === '') {
+            return trim((string) $raw);
+        }
+        if (str_starts_with($digits, '62') && strlen($digits) >= 10) {
+            $digits = '0' . substr($digits, 2);
+        }
+
+        return implode('-', str_split($digits, 4));
+    }
+
     /**
      * Label representasi jenis acara untuk invoice, SPK, dan admin.
      */

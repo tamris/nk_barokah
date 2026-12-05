@@ -11,15 +11,15 @@
         <!-- Top Toolbar -->
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
             <div class="flex flex-col sm:flex-row sm:items-center gap-3">
-                <div class="inline-flex items-center gap-1 bg-white p-1 rounded-full border border-[#E7EEEC] w-full sm:w-auto">
+                <div class="grid grid-cols-2 sm:inline-flex items-center gap-1 bg-white p-1 rounded-full border border-[#E7EEEC] w-full sm:w-auto">
                     <button type="button" @click="switchServiceSubTab('packages')"
                             :class="serviceSubTab === 'packages' ? 'bg-brand-600 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'"
-                            class="flex-1 sm:flex-none px-4 py-2 rounded-full text-xs font-semibold transition cursor-pointer">
+                            class="px-4 py-2 rounded-full text-xs font-semibold transition cursor-pointer whitespace-nowrap text-center">
                         {{ __('admin.services.tab_packages') }} (<span x-text="packageCounts.active"></span>)
                     </button>
                     <button type="button" @click="switchServiceSubTab('addons')"
                             :class="serviceSubTab === 'addons' ? 'bg-brand-600 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'"
-                            class="flex-1 sm:flex-none px-4 py-2 rounded-full text-xs font-semibold transition cursor-pointer">
+                            class="px-4 py-2 rounded-full text-xs font-semibold transition cursor-pointer whitespace-nowrap text-center">
                         {{ __('admin.services.tab_addons') }} (<span x-text="addonCounts.active"></span>)
                     </button>
                 </div>
@@ -125,18 +125,14 @@
                         <div class="space-y-4">
                             <div class="flex items-center justify-between gap-2 flex-wrap">
                                 <span class="px-3 py-1 rounded-full text-[11px] font-bold bg-brand-50 text-brand-600"
-                                      x-text="'Booked ' + pkg.booked_count + 'x'"></span>
+                                      x-text="'{{ __('admin.services.booked_prefix') }} ' + pkg.booked_count + '×'"></span>
 
                                 <div class="flex items-center gap-1.5 flex-wrap">
-                                    <span x-show="!pkg.is_active"
-                                          class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600">
-                                        {{ __('admin.services.archived_badge') }}
-                                    </span>
-                                    <span x-show="pkg.is_active && pkg.is_public"
+                                    <span x-show="pkg.is_public"
                                           class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-[#E6F6EF] text-emerald-700">
                                         {{ __('admin.services.public_badge') }}
                                     </span>
-                                    <span x-show="pkg.is_active && !pkg.is_public"
+                                    <span x-show="!pkg.is_public"
                                           class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200/70">
                                         {{ __('admin.services.internal_badge') }}
                                     </span>
@@ -196,9 +192,8 @@
 
             <!-- Packages Empty State -->
             <div x-show="filteredPackages.length === 0"
-                 class="bg-white rounded-[28px] p-10 border border-[#EDF2F0] text-center space-y-2">
-                <p class="text-sm font-bold text-slate-800">{{ __('admin.services.empty_packages_title') }}</p>
-                <p class="text-xs text-slate-500">{{ __('admin.services.empty_packages_desc') }}</p>
+                 class="bg-white rounded-[28px] p-10 border border-[#EDF2F0] text-center">
+                <p class="text-sm font-semibold text-slate-500">{{ __('admin.services.empty_packages_title') }}</p>
             </div>
         </div>
 
@@ -280,16 +275,11 @@
                          class="bg-white rounded-[24px] p-5 shadow-card border transition flex flex-col justify-between gap-4">
                         <div class="space-y-2.5">
                             <div class="flex items-center justify-between gap-2 flex-wrap">
-                                <div class="flex items-center gap-1.5 flex-wrap">
-                                    <span class="text-[10px] font-bold uppercase tracking-wider text-brand-600 bg-brand-50 px-2.5 py-0.5 rounded-full"
-                                          x-text="addon.category_label"></span>
-                                    <span x-show="!addon.is_active"
-                                          class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
-                                        {{ __('admin.services.archived_badge') }}
-                                    </span>
-                                </div>
-                                <span class="text-[10px] font-semibold text-slate-400"
-                                      x-text="addon.used_count > 0 ? addon.used_count + '× · ' + addon.unit : 'Unit: ' + addon.unit"></span>
+                                <span class="text-[10px] font-bold uppercase tracking-wider text-brand-600 bg-brand-50 px-2.5 py-0.5 rounded-full"
+                                      x-text="addon.category_label"></span>
+                                <span x-show="addon.used_count > 0"
+                                      class="text-[10px] font-bold text-slate-400"
+                                      x-text="'{{ __('admin.services.booked_prefix') }} ' + addon.used_count + '×'"></span>
                             </div>
 
                             <div>
@@ -346,9 +336,8 @@
 
             <!-- Add-ons Empty State -->
             <div x-show="filteredAddons.length === 0"
-                 class="bg-white rounded-[24px] p-10 border border-[#EDF2F0] text-center space-y-2">
-                <p class="text-sm font-bold text-slate-800">{{ __('admin.services.empty_addons_title') }}</p>
-                <p class="text-xs text-slate-500">{{ __('admin.services.empty_addons_desc') }}</p>
+                 class="bg-white rounded-[24px] p-10 border border-[#EDF2F0] text-center">
+                <p class="text-sm font-semibold text-slate-500">{{ __('admin.services.empty_addons_title') }}</p>
             </div>
         </div>
     </div>
