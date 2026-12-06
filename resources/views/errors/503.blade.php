@@ -21,7 +21,7 @@
     $waDisplay = str_starts_with($waDigits, '62') ? '0' . substr($waDigits, 2) : $waDigits;
     $waDisplayFormatted = implode('-', str_split($waDisplay, 4));
     $waUrl = 'https://wa.me/' . $waDigits . '?text=' . rawurlencode(
-        'Halo Admin NK Barokah, saya melihat website sedang dalam pemeliharaan. Saya ingin konsultasi mengenai sewa tenda / perlengkapan acara.'
+        'Halo Admin NK Barokah, saya lihat website sedang pembaruan. Mau cek tanggal kosong untuk acara saya, boleh dibantu?'
     );
 @endphp
 <!DOCTYPE html>
@@ -507,11 +507,11 @@
             <p class="eyebrow">Slawi, Tegal · Segera Kembali</p>
 
             <h1 id="maintenance-title">
-                Kami Sedang Menyempurnakan <em>Layanan</em> Kami.
+                Website Sedang <em>Diperbarui</em> Sebentar.
             </h1>
 
             <p class="lead">
-                Website NK Barokah sedang menjalani pembaruan singkat. Seluruh jadwal &amp; reservasi Anda tetap aman — untuk konsultasi atau cek tanggal, hubungi tim kami langsung via WhatsApp.
+                Tenang, seluruh jadwal &amp; data reservasi Anda tetap aman. Kalau mau cek tanggal kosong atau tanya paket tenda, langsung chat admin lewat WhatsApp saja ya.
             </p>
 
             <div class="actions">
@@ -519,7 +519,7 @@
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" style="color: #0F3D38;" aria-hidden="true">
                         <path d="M12.031 2C6.508 2 2.016 6.492 2.016 12.016c0 1.766.461 3.49 1.337 5.012L2 22l5.102-1.338a9.98 9.98 0 0 0 4.929 1.303h.004c5.522 0 10.015-4.492 10.015-10.016 0-2.675-1.042-5.19-2.933-7.081A9.95 9.95 0 0 0 12.031 2Zm5.851 14.198c-.248.698-1.448 1.336-2.014 1.42-.517.077-1.188.109-1.919-.122-.443-.141-1.012-.329-1.741-.644-3.063-1.324-5.063-4.417-5.216-4.621-.153-.204-1.244-1.656-1.244-3.159 0-1.503.786-2.242 1.066-2.548.279-.306.61-.383.813-.383.204 0 .407.002.585.011.188.009.44-.071.688.526.254.611.864 2.114.94 2.267.076.153.127.331.025.535-.102.204-.153.331-.305.509-.153.178-.321.398-.458.535-.153.153-.312.319-.134.625.178.306.791 1.306 1.699 2.116 1.167 1.041 2.151 1.364 2.456 1.517.306.153.484.127.662-.077.178-.204.764-.892.967-1.198.204-.306.407-.255.687-.153.28.102 1.782.841 2.088.994.306.153.509.229.585.357.076.127.076.739-.172 1.437Z"/>
                     </svg>
-                    <span>Konsultasi via WhatsApp</span>
+                    <span>Cek Tanggal via WhatsApp</span>
                 </a>
 
                 <button type="button" id="reload-page-btn" class="btn btn-ghost">
