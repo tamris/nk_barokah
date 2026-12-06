@@ -115,7 +115,7 @@
 
             @if(($booking->transport_fee ?? 0) > 0)
                 <div class="flex justify-between items-center text-slate-600">
-                    <span>Biaya Transport ({{ $booking->delivery_distance_km ?? 0 }} km):</span>
+                    <span>{{ ($booking->delivery_distance_km ?? 0) > 0 ? "Biaya Transport ({$booking->delivery_distance_km} km):" : 'Biaya Transport:' }}</span>
                     <span class="font-mono font-bold text-slate-900">+Rp {{ number_format($booking->transport_fee, 0, ',', '.') }}</span>
                 </div>
             @endif

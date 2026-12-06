@@ -539,6 +539,8 @@
                     <div class="grid-muted-val">
                         @if(($booking->delivery_distance_km ?? 0) > 0)
                             Armada: {{ $booking->delivery_distance_km }} km dari Slawi Kulon
+                        @elseif(($booking->transport_fee ?? 0) > 0)
+                            Armada: Pengiriman &amp; pengambilan ke lokasi
                         @else
                             Armada: Area Slawi (Gratis Ongkir s/d {{ $freeKm }} km)
                         @endif
@@ -633,7 +635,11 @@
                     <td>
                         <div class="item-name">Biaya Transportasi Armada</div>
                         <div class="item-desc">
-                            Pengiriman &amp; pengambilan armada ke lokasi (Jarak: {{ $booking->delivery_distance_km ?? 0 }} km dari Slawi Kulon)
+                            @if(($booking->delivery_distance_km ?? 0) > 0)
+                                Pengiriman &amp; pengambilan armada ke lokasi (Jarak: {{ $booking->delivery_distance_km }} km dari Slawi Kulon)
+                            @else
+                                Pengiriman &amp; pengambilan armada ke lokasi acara
+                            @endif
                         </div>
                     </td>
                     <td class="text-center">1 Rute PP</td>

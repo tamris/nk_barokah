@@ -306,7 +306,7 @@
                         <template x-if="(activeDetail?.transport_fee || 0) > 0">
                             <div class="flex items-center justify-between gap-3 pt-2 border-t border-[#EBF1EF] text-slate-800">
                                 <div>
-                                    <p class="font-semibold" x-text="'Tent Transport & Delivery (' + (activeDetail.delivery_distance_km || 0) + ' km)'"></p>
+                                    <p class="font-semibold" x-text="Number(activeDetail.delivery_distance_km) > 0 ? ('Tent Transport & Delivery (' + activeDetail.delivery_distance_km + ' km)') : 'Tent Transport & Delivery'"></p>
                                     <p class="text-[11px] text-slate-400">Logistics fleet &amp; tent cargo delivery</p>
                                 </div>
                                 <span class="font-bold shrink-0 text-emerald-800" x-text="'+ ' + activeDetail.transport_fee_formatted"></span>
