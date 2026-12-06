@@ -571,10 +571,10 @@ html.dark option {
 
 /* --- Shimmer Skeleton in Dark Mode --- */
 html.dark .shimmer-mask {
-    background-color: #1E2125;
+    background-color: #1C1F24;
 }
 html.dark .shimmer-mask::after {
-    background: linear-gradient(90deg, rgba(30, 33, 37, 0) 0%, rgba(58, 63, 71, 0.55) 50%, rgba(30, 33, 37, 0) 100%);
+    background: linear-gradient(90deg, rgba(28, 31, 36, 0) 0%, rgba(72, 79, 90, 0.48) 50%, rgba(28, 31, 36, 0) 100%);
 }
 
 /* --- Responsive Overrides (preserve Tailwind responsive utilities over base dark rules) --- */

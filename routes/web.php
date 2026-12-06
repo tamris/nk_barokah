@@ -15,9 +15,9 @@ Route::get('/', [LandingController::class, 'index'])->name('landing');
 // Client Booking Routes
 Route::prefix('booking')->name('booking.')->group(function () {
     Route::get('/', [BookingController::class, 'create'])->name('create');
-    Route::post('/', [BookingController::class, 'store'])->name('store');
-    Route::get('/success/{invoiceNumber}', [BookingController::class, 'success'])->name('success')->where('invoiceNumber', '.*');
-    Route::get('/receipt/{invoiceNumber}', [BookingController::class, 'downloadReceipt'])->name('receipt')->where('invoiceNumber', '.*');
+    Route::post('/', [BookingController::class, 'store'])->middleware('throttle:15,1')->name('store');
+    Route::get('/success/{invoiceNumber}', [BookingController::class, 'success'])->middleware('throttle:30,1')->name('success')->where('invoiceNumber', '.*');
+    Route::get('/receipt/{invoiceNumber}', [BookingController::class, 'downloadReceipt'])->middleware('throttle:20,1')->name('receipt')->where('invoiceNumber', '.*');
 });
 
 // Admin Authentication Routes
@@ -39,7 +39,7 @@ Route::prefix('admin')->name('admin.')->middleware('admin.locale')->group(functi
 
         // Shared Operational Views & Field Actions (Owner + Field Staff)
         Route::get('/bookings', [BookingManagementController::class, 'index'])->name('bookings.index');
-        Route::get('/bookings/live-sync', [BookingManagementController::class, 'liveSync'])->name('bookings.live_sync');
+        Route::get('/bookings/live-sync', [BookingManagementController::class, 'liveSync'])->middleware('throttle:60,1')->name('bookings.live_sync');
         Route::get('/bookings/{id}', [BookingManagementController::class, 'show'])->name('bookings.show');
         Route::post('/bookings/{id}/addons', [BookingFinanceController::class, 'storeAddon'])->name('bookings.addons.store');
         Route::post('/bookings/{id}/survey-status', [BookingOperationsController::class, 'updateSurveyStatus'])->name('bookings.survey_status');

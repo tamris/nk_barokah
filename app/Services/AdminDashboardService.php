@@ -411,17 +411,28 @@ class AdminDashboardService
     private function formatClients(Collection $allBookings): Collection
     {
         return $allBookings
-            ->groupBy(fn (Booking $b) => preg_replace('/[^\d]/', '', (string) $b->customer_phone) ?: strtolower($b->customer_name))
-            ->map(function ($group) {
+            ->groupBy(function (Booking $b): string {
+                $normName = strtolower(trim((string) preg_replace('/\s+/', ' ', (string) $b->customer_name)));
+                $digits = preg_replace('/[^\d]/', '', (string) $b->customer_phone);
+                if (str_starts_with($digits, '62') && strlen($digits) >= 10) {
+                    $digits = '0' . substr($digits, 2);
+                }
+
+                return $normName . '|' . $digits;
+            })
+            ->map(function ($group, string $clientKey) {
                 /** @var Booking $latest */
                 $latest = $group->sortByDesc('event_date')->first();
                 $totalSpent = (float) $group->whereIn('status', ['confirmed', 'completed'])->sum('grand_total');
                 $hasActive = $group->whereIn('status', ['confirmed', 'pending_verification'])->isNotEmpty();
                 $hasCompleted = $group->where('status', 'completed')->isNotEmpty();
+                $jobSource = trim((string) ($latest->job_source ?? ''));
 
                 return [
                     'id'                  => $latest->id,
+                    'client_key'          => $clientKey,
                     'name'                => $latest->customer_name,
+                    'job_source'          => $jobSource,
                     'email'               => $latest->customer_email ?: '-',
                     'phone'               => Booking::formatDisplayPhone($latest->customer_phone),
                     'avatar'              => 'https://ui-avatars.com/api/?name=' . urlencode($latest->customer_name) . '&background=E6F4F1&color=045D56&bold=true&size=128',

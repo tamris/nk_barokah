@@ -1829,7 +1829,11 @@ document.addEventListener('alpine:init', () => {
         get filteredClients() {
             const q = (this.clientSearch || this.$store.nav.search || '').toLowerCase();
             return this.clientsList.filter(c => {
-                const matchSearch = !q || c.name.toLowerCase().includes(q) || c.email.toLowerCase().includes(q) || c.phone.toLowerCase().includes(q);
+                const matchSearch = !q
+                    || (c.name || '').toLowerCase().includes(q)
+                    || (c.email || '').toLowerCase().includes(q)
+                    || (c.phone || '').toLowerCase().includes(q)
+                    || (c.job_source || '').toLowerCase().includes(q);
                 const matchStatus = this.clientFilter === 'all' || c.status === this.clientFilter;
                 return matchSearch && matchStatus;
             });
@@ -2139,13 +2143,47 @@ document.addEventListener('alpine:init', () => {
                 window.history.replaceState({}, '', cleanUrl);
             } catch (e) {}
         },
+        get activeClientBookings() {
+            if (!this.activeClient) return [];
+            const ids = Array.isArray(this.activeClient.bookingIds)
+                ? this.activeClient.bookingIds.map(String)
+                : [];
+            if (ids.length > 0) {
+                return (this.allBookings || []).filter(b => ids.includes(String(b.id)));
+            }
+            const targetName = String(this.activeClient.name || '').trim().toLowerCase();
+            const targetPhone = String(this.activeClient.phone || '').replace(/\D/g, '');
+            return (this.allBookings || []).filter(b => {
+                const bName = String(b.name || '').trim().toLowerCase();
+                const bPhone = String(b.phone || '').replace(/\D/g, '');
+                return bName === targetName && (!targetPhone || !bPhone || bPhone === targetPhone);
+            });
+        },
         openClientProfile(clientOrBooking) {
+            if (!clientOrBooking) return;
             if (this.$store.nav.tab !== 'client_profile') {
                 this.previousTab = this.$store.nav.tab;
             }
-            const found = this.clientsList.find(c => c.name === clientOrBooking.name || c.phone === clientOrBooking.phone);
+            const targetId = clientOrBooking.id != null ? String(clientOrBooking.id) : null;
+            const targetName = String(clientOrBooking.name || '').trim().toLowerCase();
+            const targetPhone = String(clientOrBooking.phone || '').replace(/\D/g, '');
+
+            const found = this.clientsList.find(c => {
+                if (clientOrBooking.client_key && c.client_key) {
+                    return c.client_key === clientOrBooking.client_key;
+                }
+                if (targetId && Array.isArray(c.bookingIds) && c.bookingIds.map(String).includes(targetId)) {
+                    return true;
+                }
+                const cName = String(c.name || '').trim().toLowerCase();
+                const cPhone = String(c.phone || '').replace(/\D/g, '');
+                return cName === targetName && cPhone === targetPhone;
+            });
+
             this.activeClient = found || {
+                id: clientOrBooking.id,
                 name: clientOrBooking.name,
+                job_source: clientOrBooking.job_source || '',
                 email: clientOrBooking.email || '-',
                 phone: clientOrBooking.phone || '-',
                 status: 'Active',
@@ -2154,7 +2192,8 @@ document.addEventListener('alpine:init', () => {
                 lastEvent: clientOrBooking.date_short || '-',
                 package: clientOrBooking.service || '-',
                 avatar: clientOrBooking.avatar,
-                whatsapp_url: clientOrBooking.whatsapp_url || '#'
+                whatsapp_url: clientOrBooking.whatsapp_url || '#',
+                bookingIds: clientOrBooking.id != null ? [clientOrBooking.id] : []
             };
             this.$store.nav.setTab('client_profile');
             window.scrollTo({ top: 0, behavior: 'smooth' });

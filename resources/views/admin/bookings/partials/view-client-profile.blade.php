@@ -31,9 +31,13 @@
                 </div>
 
                 <div class="space-y-2.5 pt-4 border-t border-[#EFF4F2] text-xs">
-                    <div class="flex justify-between"><span class="text-slate-400">WhatsApp</span><span class="font-semibold text-slate-800" x-text="activeClient?.phone"></span></div>
-                    <div class="flex justify-between"><span class="text-slate-400">Email</span><span class="font-semibold text-slate-800" x-text="activeClient?.email"></span></div>
-                    <div class="flex justify-between"><span class="text-slate-400">Total Spent</span><span class="font-bold text-brand-600" x-text="activeClient?.totalSpentFormatted"></span></div>
+                    <div class="flex justify-between gap-2"><span class="text-slate-400">WhatsApp</span><span class="font-semibold text-slate-800" x-text="activeClient?.phone"></span></div>
+                    <div class="flex justify-between gap-2"><span class="text-slate-400">Email</span><span class="font-semibold text-slate-800 truncate" x-text="activeClient?.email"></span></div>
+                    <div x-show="activeClient?.job_source && activeClient?.job_source !== '-'" class="flex justify-between gap-2">
+                        <span class="text-slate-400">Source / Partner</span>
+                        <span class="px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200/80 text-amber-800 text-[10px] font-semibold" x-text="activeClient?.job_source"></span>
+                    </div>
+                    <div class="flex justify-between gap-2"><span class="text-slate-400">Total Spent</span><span class="font-bold text-brand-600" x-text="activeClient?.totalSpentFormatted"></span></div>
                 </div>
 
                 <a :href="activeClient?.whatsapp_url || '#'" target="_blank"
@@ -45,7 +49,7 @@
             <div class="lg:col-span-8 bg-white rounded-[28px] p-6 shadow-card border border-[#EDF2F0] space-y-4">
                 <h3 class="text-lg font-bold text-slate-900">Booking & Invoice History</h3>
                 <div class="space-y-3">
-                    <template x-for="b in allBookings.filter(i => i.name === activeClient?.name || i.phone === activeClient?.phone)" :key="b.id">
+                    <template x-for="b in activeClientBookings" :key="b.id">
                         <div @click="openDetail(b)" class="p-4 rounded-2xl bg-[#F8FAFA] hover:bg-[#F1F6F5] border border-[#EFF4F2] flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition cursor-pointer">
                             <div>
                                 <div class="flex items-center gap-2">

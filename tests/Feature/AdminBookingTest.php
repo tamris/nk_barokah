@@ -1629,6 +1629,77 @@ class AdminBookingTest extends TestCase
         $second->assertRedirect(route('admin.bookings.index', ['booking_id' => $matches->first()->id]));
         Queue::assertPushed(SyncBookingToGoogleServicesJob::class, 1);
     }
+
+    public function test_clients_directory_separates_different_brides_sharing_vendor_phone_and_merges_same_client(): void
+    {
+        $paket1 = Package::where('slug', 'paket-1')->firstOrFail();
+
+        $safina1 = Booking::create([
+            'invoice_number'     => 'NKB/12/CL1',
+            'customer_name'      => 'SAFINA',
+            'customer_phone'     => '085746622211',
+            'event_date'         => now()->addDays(15)->format('Y-m-d'),
+            'package_id'         => $paket1->id,
+            'package_name'       => $paket1->name,
+            'package_price'      => $paket1->base_price,
+            'grand_total'        => $paket1->base_price,
+            'amount_paid'        => $paket1->base_price,
+            'remaining_balance'  => 0,
+            'payment_type'       => 'lunas',
+            'payment_proof_path' => '',
+            'status'             => 'confirmed',
+            'job_source'         => 'Nadia makeup',
+        ]);
+
+        $safina2 = Booking::create([
+            'invoice_number'     => 'NKB/12/CL2',
+            'customer_name'      => 'SAFINA',
+            'customer_phone'     => '6285746622211',
+            'event_date'         => now()->addDays(20)->format('Y-m-d'),
+            'package_id'         => $paket1->id,
+            'package_name'       => $paket1->name,
+            'package_price'      => $paket1->base_price,
+            'grand_total'        => $paket1->base_price,
+            'amount_paid'        => $paket1->base_price,
+            'remaining_balance'  => 0,
+            'payment_type'       => 'lunas',
+            'payment_proof_path' => '',
+            'status'             => 'confirmed',
+            'job_source'         => 'Nadia makeup',
+        ]);
+
+        $yani = Booking::create([
+            'invoice_number'     => 'NKB/12/CL3',
+            'customer_name'      => 'YANI',
+            'customer_phone'     => '085746622211',
+            'event_date'         => now()->addDays(25)->format('Y-m-d'),
+            'package_id'         => $paket1->id,
+            'package_name'       => $paket1->name,
+            'package_price'      => $paket1->base_price,
+            'grand_total'        => $paket1->base_price,
+            'amount_paid'        => $paket1->base_price,
+            'remaining_balance'  => 0,
+            'payment_type'       => 'lunas',
+            'payment_proof_path' => '',
+            'status'             => 'confirmed',
+            'job_source'         => 'Nadia makeup',
+        ]);
+
+        $dashboardData = app(\App\Services\AdminDashboardService::class)->getDashboardData(true);
+        $clients = collect($dashboardData['clientsPayload']);
+
+        $safinaClient = $clients->firstWhere('name', 'SAFINA');
+        $yaniClient = $clients->firstWhere('name', 'YANI');
+
+        $this->assertNotNull($safinaClient);
+        $this->assertNotNull($yaniClient);
+        $this->assertNotEquals($safinaClient['client_key'], $yaniClient['client_key']);
+        $this->assertEquals(2, $safinaClient['totalBookings']);
+        $this->assertEquals([$safina1->id, $safina2->id], collect($safinaClient['bookingIds'])->sort()->values()->all());
+        $this->assertEquals(1, $yaniClient['totalBookings']);
+        $this->assertEquals([$yani->id], $yaniClient['bookingIds']);
+        $this->assertEquals('Nadia makeup', $safinaClient['job_source']);
+    }
 }
 
 

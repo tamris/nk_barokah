@@ -1,55 +1,83 @@
     <!-- ================================================================== -->
-    <!-- TAB 6: INVOICE SKELETON SHIMMER (FLUTTER STYLE)                    -->
+    <!-- TAB 6: INVOICE SKELETON SHIMMER (1:1 DESKTOP & MOBILE PARITY)      -->
     <!-- ================================================================== -->
     <div x-show="$store.nav.tab === 'invoice' && pageLoading"
          class="space-y-5"
          {{ request('tab') === 'invoice' ? '' : 'x-cloak' }}>
-        <!-- 2 Financial Summary Cards Shimmer -->
+        <!-- 2 Financial Summary Cards Shimmer (Matches Real Compact 2-Col) -->
         <div class="grid grid-cols-2 gap-3 sm:gap-4">
-            <div class="bg-white rounded-[20px] sm:rounded-[24px] p-4 sm:p-5 shadow-card border border-[#EDF2F0] flex items-center gap-3.5">
-                <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-full shimmer-mask shrink-0"></div>
-                <div class="space-y-2 min-w-0">
-                    <div class="h-3 w-24 rounded shimmer-mask"></div>
-                    <div class="h-5 w-28 rounded shimmer-mask"></div>
+            @for($k = 0; $k < 2; $k++)
+                <div class="bg-white rounded-[20px] sm:rounded-[24px] p-3.5 sm:p-5 shadow-card border border-[#EDF2F0] flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-4">
+                    <div class="flex items-center gap-2 sm:block shrink-0">
+                        <div class="w-8 h-8 sm:w-11 sm:h-11 rounded-full shimmer-mask shrink-0"></div>
+                        <div class="h-3 w-20 rounded shimmer-mask sm:hidden"></div>
+                    </div>
+                    <div class="space-y-2 min-w-0">
+                        <div class="hidden sm:block h-3 w-24 rounded shimmer-mask"></div>
+                        <div class="h-5 w-24 sm:w-32 rounded shimmer-mask"></div>
+                    </div>
                 </div>
+            @endfor
+        </div>
+
+        <!-- Search Bar Shimmer -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="h-10 w-full sm:w-72 rounded-full shimmer-mask"></div>
+            <div class="h-10 w-36 rounded-full shimmer-mask"></div>
+        </div>
+
+        <!-- Desktop Table Shimmer -->
+        <div class="hidden md:block bg-white rounded-[28px] shadow-card border border-[#EDF2F0] overflow-hidden">
+            <div class="px-6 py-4 border-b border-[#EFF4F2] grid grid-cols-12 gap-4 items-center">
+                <div class="col-span-2 h-3.5 w-20 rounded shimmer-mask"></div>
+                <div class="col-span-3 h-3.5 w-20 rounded shimmer-mask"></div>
+                <div class="col-span-2 h-3.5 w-20 rounded shimmer-mask"></div>
+                <div class="col-span-2 h-3.5 w-20 rounded shimmer-mask"></div>
+                <div class="col-span-2 h-3.5 w-20 rounded shimmer-mask"></div>
+                <div class="col-span-1 h-3.5 w-14 rounded shimmer-mask ml-auto"></div>
             </div>
-            <div class="bg-white rounded-[20px] sm:rounded-[24px] p-4 sm:p-5 shadow-card border border-[#EDF2F0] flex items-center gap-3.5">
-                <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-full shimmer-mask shrink-0"></div>
-                <div class="space-y-2 min-w-0">
-                    <div class="h-3 w-24 rounded shimmer-mask"></div>
-                    <div class="h-5 w-28 rounded shimmer-mask"></div>
-                </div>
+            <div class="divide-y divide-[#F1F5F4]">
+                @for($i = 0; $i < 5; $i++)
+                    <div class="px-6 py-4 grid grid-cols-12 gap-4 items-center">
+                        <div class="col-span-2 h-4 w-24 rounded shimmer-mask"></div>
+                        <div class="col-span-3 flex items-center gap-3 min-w-0">
+                            <div class="w-9 h-9 rounded-xl shimmer-mask shrink-0"></div>
+                            <div class="h-3.5 w-28 rounded shimmer-mask"></div>
+                        </div>
+                        <div class="col-span-2 h-3.5 w-24 rounded shimmer-mask"></div>
+                        <div class="col-span-2 h-3.5 w-24 rounded shimmer-mask"></div>
+                        <div class="col-span-2">
+                            <div class="h-6 w-20 rounded-full shimmer-mask"></div>
+                        </div>
+                        <div class="col-span-1 flex justify-end">
+                            <div class="h-8 w-8 rounded-lg shimmer-mask"></div>
+                        </div>
+                    </div>
+                @endfor
+            </div>
+            <div class="px-6 py-4 bg-[#FAFDFC] border-t border-[#EFF4F2] flex items-center justify-between">
+                <div class="h-4 w-36 rounded shimmer-mask"></div>
+                <div class="h-8 w-40 rounded-lg shimmer-mask"></div>
             </div>
         </div>
 
-        <!-- Table Skeleton -->
-        <div class="bg-white rounded-[28px] shadow-card border border-[#EDF2F0] p-6 space-y-4">
-            <div class="h-10 w-72 rounded-full shimmer-mask"></div>
-            <div class="flex items-center justify-between pb-3 border-b border-[#EFF4F2]">
-                <div class="h-4 w-28 rounded shimmer-mask"></div>
-                <div class="h-4 w-36 rounded shimmer-mask"></div>
-                <div class="h-4 w-28 rounded shimmer-mask"></div>
-                <div class="h-4 w-28 rounded shimmer-mask"></div>
-                <div class="h-4 w-24 rounded shimmer-mask"></div>
-            </div>
-            <div class="space-y-4">
-                <template x-for="i in 5" :key="'shimmer-inv-row-' + i">
-                    <div class="flex items-center justify-between py-2 border-b border-[#F8FAFA]">
-                        <div class="h-4 w-24 rounded shimmer-mask"></div>
-                        <div class="flex items-center gap-3">
-                            <div class="w-8 h-8 rounded-lg shimmer-mask shrink-0"></div>
+        <!-- Mobile Invoice Card Stack Shimmer -->
+        <div class="md:hidden space-y-3">
+            @for($i = 0; $i < 4; $i++)
+                <div class="bg-white rounded-[24px] p-4 shadow-card border border-[#EDF2F0] space-y-3">
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="space-y-1.5 min-w-0 flex-1">
+                            <div class="h-3.5 w-24 rounded shimmer-mask"></div>
                             <div class="h-4 w-32 rounded shimmer-mask"></div>
                         </div>
-                        <div class="h-4 w-28 rounded shimmer-mask"></div>
-                        <div class="h-4 w-28 rounded shimmer-mask"></div>
-                        <div class="h-6 w-20 rounded-full shimmer-mask"></div>
+                        <div class="h-6 w-16 rounded-full shimmer-mask shrink-0"></div>
                     </div>
-                </template>
-            </div>
-            <div class="pt-4 flex items-center justify-between border-t border-[#EFF4F2]">
-                <div class="h-4 w-36 rounded shimmer-mask"></div>
-                <div class="h-8 w-44 rounded-lg shimmer-mask"></div>
-            </div>
+                    <div class="pt-2.5 border-t border-[#F1F5F4] flex items-center justify-between gap-3">
+                        <div class="h-3.5 w-24 rounded shimmer-mask"></div>
+                        <div class="h-7 w-24 rounded-full shimmer-mask"></div>
+                    </div>
+                </div>
+            @endfor
         </div>
     </div>
 
