@@ -248,9 +248,13 @@
                                            class="px-3 py-1.5 rounded-full border border-[#E5ECE9] bg-white hover:bg-[#F6F8F7] text-[11px] font-semibold text-slate-600 transition">
                                             PDF
                                         </a>
-                                        <a :href="inv.whatsapp_url" target="_blank"
-                                           class="px-3 py-1.5 rounded-full bg-[#E6F6EF] hover:bg-[#D5F0E4] text-[11px] font-semibold text-emerald-700 transition">
-                                            WhatsApp
+                                        <a :href="inv.whatsapp_url" target="_blank" rel="noopener noreferrer"
+                                           title="Chat WhatsApp"
+                                           aria-label="Chat WhatsApp"
+                                           class="w-8 h-8 rounded-full bg-[#E6F6EF] hover:bg-[#D5F0E4] text-emerald-700 inline-flex items-center justify-center transition shrink-0">
+                                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                                <path d="M12.031 2C6.508 2 2.016 6.492 2.016 12.016c0 1.766.461 3.49 1.337 5.012L2 22l5.102-1.338a9.98 9.98 0 0 0 4.929 1.303h.004c5.522 0 10.015-4.492 10.015-10.016 0-2.675-1.042-5.19-2.933-7.081A9.95 9.95 0 0 0 12.031 2Zm5.851 14.198c-.248.698-1.448 1.336-2.014 1.42-.517.077-1.188.109-1.919-.122-.443-.141-1.012-.329-1.741-.644-3.063-1.324-5.063-4.417-5.216-4.621-.153-.204-1.244-1.656-1.244-3.159 0-1.503.786-2.242 1.066-2.548.279-.306.61-.383.813-.383.204 0 .407.002.585.011.188.009.44-.071.688.526.254.611.864 2.114.94 2.267.076.153.127.331.025.535-.102.204-.153.331-.305.509-.153.178-.321.398-.458.535-.153.153-.312.319-.134.625.178.306.791 1.306 1.699 2.116 1.167 1.041 2.151 1.364 2.456 1.517.306.153.484.127.662-.077.178-.204.764-.892.967-1.198.204-.306.407-.255.687-.153.28.102 1.782.841 2.088.994.306.153.509.229.585.357.076.127.076.739-.172 1.437Z"/>
+                                            </svg>
                                         </a>
                                     </div>
                                 </td>
@@ -367,10 +371,20 @@
                                     ? (inv.dp_forfeited ? ('DP Hangus · ' + inv.amount_paid_formatted) : tInvoiceStatus('Cancelled'))
                                     : (inv.remaining_balance <= 0 ? 'Paid 100%' : 'Due: ' + inv.remaining_formatted)"></p>
                         </div>
-                        <a :href="inv.receipt_url" target="_blank" @click.stop
-                           class="px-3 py-1.5 rounded-full border border-[#E5ECE9] bg-[#F8FAFA] hover:bg-[#EEF4F2] text-[11px] font-semibold text-slate-700 transition shrink-0">
-                            PDF
-                        </a>
+                        <div class="inline-flex items-center gap-1.5 shrink-0" @click.stop>
+                            <a :href="inv.receipt_url" target="_blank"
+                               class="px-3 py-1.5 rounded-full border border-[#E5ECE9] bg-[#F8FAFA] hover:bg-[#EEF4F2] text-[11px] font-semibold text-slate-700 transition">
+                                PDF
+                            </a>
+                            <a :href="inv.whatsapp_url" target="_blank" rel="noopener noreferrer"
+                               title="Chat WhatsApp"
+                               aria-label="Chat WhatsApp"
+                               class="w-8 h-8 rounded-full bg-[#E6F6EF] hover:bg-[#D5F0E4] text-emerald-700 inline-flex items-center justify-center transition">
+                                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                    <path d="M12.031 2C6.508 2 2.016 6.492 2.016 12.016c0 1.766.461 3.49 1.337 5.012L2 22l5.102-1.338a9.98 9.98 0 0 0 4.929 1.303h.004c5.522 0 10.015-4.492 10.015-10.016 0-2.675-1.042-5.19-2.933-7.081A9.95 9.95 0 0 0 12.031 2Zm5.851 14.198c-.248.698-1.448 1.336-2.014 1.42-.517.077-1.188.109-1.919-.122-.443-.141-1.012-.329-1.741-.644-3.063-1.324-5.063-4.417-5.216-4.621-.153-.204-1.244-1.656-1.244-3.159 0-1.503.786-2.242 1.066-2.548.279-.306.61-.383.813-.383.204 0 .407.002.585.011.188.009.44-.071.688.526.254.611.864 2.114.94 2.267.076.153.127.331.025.535-.102.204-.153.331-.305.509-.153.178-.321.398-.458.535-.153.153-.312.319-.134.625.178.306.791 1.306 1.699 2.116 1.167 1.041 2.151 1.364 2.456 1.517.306.153.484.127.662-.077.178-.204.764-.892.967-1.198.204-.306.407-.255.687-.153.28.102 1.782.841 2.088.994.306.153.509.229.585.357.076.127.076.739-.172 1.437Z"/>
+                                </svg>
+                            </a>
+                        </div>
                     </div>
                 </div>
             </template>
