@@ -72,6 +72,7 @@
         @include('admin.bookings.partials.modal-crew-wage')
         @include('admin.bookings.partials.modal-cash-flow')
     @endif
+    @include('admin.bookings.partials.date-picker-popover')
 
 </div>
 @endsection

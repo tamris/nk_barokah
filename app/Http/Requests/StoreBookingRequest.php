@@ -23,7 +23,7 @@ class StoreBookingRequest extends FormRequest
 
         return [
             'submission_token' => ['nullable', 'string', 'max:100'],
-            'event_type'     => ['nullable', 'string', 'in:pernikahan,khitanan,tasyakuran,instansi,sewa_alat'],
+            'event_type'     => ['nullable', 'string', 'in:pernikahan,lamaran,khitanan,tasyakuran,instansi,sewa_alat'],
             'child_name'     => ['nullable', 'string', 'max:150'],
             'customer_name'  => ['required', 'string', 'max:150'],
             'customer_phone' => ['required', 'regex:/^(\+62|62|0)8[1-9][0-9]{6,10}$/'],

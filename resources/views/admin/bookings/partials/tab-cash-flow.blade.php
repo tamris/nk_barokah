@@ -171,11 +171,52 @@
             <!-- Inline Custom Date Range (Only Visible When Custom Range Selected) -->
             <div x-show="cfPeriod === 'custom'" x-cloak
                  class="bg-white rounded-2xl p-3 border border-[#EDF2F0] grid grid-cols-[1fr_auto_1fr] sm:inline-flex items-center gap-2">
-                <input type="date" x-model="cfStartDate"
-                       class="h-9 px-3 rounded-xl border border-[#E5ECE9] bg-[#F8FAFA] text-xs font-medium text-slate-800 focus:outline-none focus:border-brand-500">
+                <button type="button"
+                        @click="openDatePicker($el, {
+                            id: 'cf-range-start',
+                            value: cfStartDate,
+                            maxIso: cfEndDate || '',
+                            rangeStart: cfStartDate,
+                            rangeEnd: cfEndDate,
+                            nullable: true,
+                            onSelect: (iso) => { cfStartDate = iso; }
+                        })"
+                        aria-haspopup="dialog"
+                        :aria-expanded="datePicker.open && datePicker.id === 'cf-range-start' ? 'true' : 'false'"
+                        :class="datePicker.open && datePicker.id === 'cf-range-start' ? 'border-brand-600 ring-2 ring-brand-600/15 bg-white' : 'border-[#E5ECE9] bg-[#F8FAFA] hover:border-brand-300'"
+                        class="h-9 px-3 rounded-xl border text-xs font-semibold text-slate-800 inline-flex items-center justify-between gap-2 transition cursor-pointer min-w-[138px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
+                    <span class="inline-flex items-center gap-1.5 min-w-0">
+                        <svg class="w-3.5 h-3.5 text-brand-600 shrink-0" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                        </svg>
+                        <span class="truncate tabular-nums" :class="cfStartDate ? 'text-slate-800' : 'text-slate-400'"
+                              x-text="formatPickerDate(cfStartDate, locale === 'id' ? 'Dari tanggal' : 'From date', true)"></span>
+                    </span>
+                </button>
                 <span class="text-xs text-slate-400 text-center">–</span>
-                <input type="date" x-model="cfEndDate"
-                       class="h-9 px-3 rounded-xl border border-[#E5ECE9] bg-[#F8FAFA] text-xs font-medium text-slate-800 focus:outline-none focus:border-brand-500">
+                <button type="button"
+                        @click="openDatePicker($el, {
+                            id: 'cf-range-end',
+                            value: cfEndDate,
+                            fallbackIso: cfStartDate || todayIso,
+                            minIso: cfStartDate || '',
+                            rangeStart: cfStartDate,
+                            rangeEnd: cfEndDate,
+                            nullable: true,
+                            onSelect: (iso) => { cfEndDate = iso; }
+                        })"
+                        aria-haspopup="dialog"
+                        :aria-expanded="datePicker.open && datePicker.id === 'cf-range-end' ? 'true' : 'false'"
+                        :class="datePicker.open && datePicker.id === 'cf-range-end' ? 'border-brand-600 ring-2 ring-brand-600/15 bg-white' : 'border-[#E5ECE9] bg-[#F8FAFA] hover:border-brand-300'"
+                        class="h-9 px-3 rounded-xl border text-xs font-semibold text-slate-800 inline-flex items-center justify-between gap-2 transition cursor-pointer min-w-[138px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
+                    <span class="inline-flex items-center gap-1.5 min-w-0">
+                        <svg class="w-3.5 h-3.5 text-brand-600 shrink-0" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                        </svg>
+                        <span class="truncate tabular-nums" :class="cfEndDate ? 'text-slate-800' : 'text-slate-400'"
+                              x-text="formatPickerDate(cfEndDate, locale === 'id' ? 'Sampai tanggal' : 'To date', true)"></span>
+                    </span>
+                </button>
             </div>
         </div>
 

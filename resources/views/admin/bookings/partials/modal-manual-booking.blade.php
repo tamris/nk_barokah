@@ -9,7 +9,8 @@
          x-transition:leave-start="opacity-100"
          x-transition:leave-end="opacity-0"
          class="fixed inset-0 z-50 overflow-y-auto bg-slate-950/60 backdrop-blur-xs flex items-start sm:items-center justify-center p-3 sm:p-4"
-         @keydown.escape.window="manualBookingModal.openMenu ? (manualBookingModal.openMenu = null) : closeManualBookingModal()"
+         @keydown.escape.window="if (manualBookingModal.submitting) return; datePicker.open ? closeDatePicker(true) : (manualBookingModal.openMenu ? (manualBookingModal.openMenu = null) : closeManualBookingModal())"
+         @pageshow.window="manualBookingModal.submitting = false"
          x-cloak>
 
         <div class="relative bg-white rounded-[28px] max-w-3xl w-full shadow-2xl border border-[#EDF2F0] my-4 flex flex-col max-h-[92vh] overflow-hidden"
@@ -32,7 +33,8 @@
                     <h3 class="text-base sm:text-lg font-bold text-slate-900 tracking-tight">{{ __('admin.manual_booking.title') }}</h3>
                 </div>
                 <button type="button" @click="closeManualBookingModal()"
-                        class="w-8 h-8 rounded-full bg-[#F4F7F6] hover:bg-[#EAEFEA] text-slate-500 hover:text-slate-800 flex items-center justify-center transition cursor-pointer shrink-0">
+                        :disabled="manualBookingModal.submitting"
+                        class="w-8 h-8 rounded-full bg-[#F4F7F6] hover:bg-[#EAEFEA] disabled:opacity-40 disabled:cursor-not-allowed text-slate-500 hover:text-slate-800 flex items-center justify-center transition cursor-pointer shrink-0">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                 </button>
             </div>
@@ -42,6 +44,7 @@
                   @submit="validateManualBookingSubmit($event)"
                   class="flex flex-col flex-1 min-h-0">
                 @csrf
+                <input type="hidden" name="submission_token" :value="manualBookingModal.submission_token">
 
                 <div class="flex-1 overflow-y-auto px-5 sm:px-7 py-5 space-y-6">
 
@@ -68,6 +71,7 @@
                                           :class="manualBookingModal.event_type ? 'text-slate-800' : 'text-slate-400'"
                                           x-text="{
                                         pernikahan: '{{ __('admin.manual_booking.type_pernikahan') }}',
+                                        lamaran: '{{ __('admin.manual_booking.type_lamaran') }}',
                                         khitanan: '{{ __('admin.manual_booking.type_khitanan') }}',
                                         tasyakuran: '{{ __('admin.manual_booking.type_tasyakuran') }}',
                                         instansi: '{{ __('admin.manual_booking.type_instansi') }}',
@@ -87,6 +91,7 @@
                                     @php
                                         $manualEventTypes = [
                                             'pernikahan' => __('admin.manual_booking.type_pernikahan'),
+                                            'lamaran'    => __('admin.manual_booking.type_lamaran'),
                                             'khitanan'   => __('admin.manual_booking.type_khitanan'),
                                             'tasyakuran' => __('admin.manual_booking.type_tasyakuran'),
                                             'instansi'   => __('admin.manual_booking.type_instansi'),
@@ -156,15 +161,73 @@
 
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                             <div>
-                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">{{ __('admin.manual_booking.event_start') }} <span class="text-rose-500">*</span></label>
-                                <input type="date" name="event_date" x-model="manualBookingModal.event_date" :min="todayIso" @change="syncManualEndDate()" required
-                                       class="w-full rounded-xl border border-[#E5ECE9] bg-[#F8FAFA] px-3.5 py-2.5 text-xs sm:text-sm text-slate-800 focus:border-brand-500 focus:bg-white focus:outline-none">
+                                <label for="manual-event-date-btn" class="block text-xs font-semibold text-slate-700 mb-1.5">{{ __('admin.manual_booking.event_start') }} <span class="text-rose-500">*</span></label>
+                                <input type="hidden" name="event_date" :value="manualBookingModal.event_date" required>
+                                <button id="manual-event-date-btn" type="button"
+                                        @click="openDatePicker($el, {
+                                            id: 'manual-event-start',
+                                            value: manualBookingModal.event_date,
+                                            rangeStart: manualBookingModal.event_date,
+                                            rangeEnd: manualBookingModal.event_end_date || manualBookingModal.event_date,
+                                            showBookings: true,
+                                            onSelect: (iso) => { manualBookingModal.event_date = iso; syncManualEndDate(); }
+                                        })"
+                                        aria-haspopup="dialog"
+                                        :aria-expanded="datePicker.open && datePicker.id === 'manual-event-start' ? 'true' : 'false'"
+                                        :class="datePicker.open && datePicker.id === 'manual-event-start' ? 'border-brand-600 ring-2 ring-brand-600/15 bg-white' : 'border-[#E5ECE9] bg-[#F8FAFA] hover:border-brand-300'"
+                                        class="w-full px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm font-medium flex items-center justify-between gap-2 transition cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
+                                    <span class="inline-flex items-center gap-2.5 min-w-0">
+                                        <svg class="w-4 h-4 shrink-0 transition-colors"
+                                             :class="manualBookingModal.event_date ? 'text-brand-600' : 'text-slate-400'"
+                                             aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                                        </svg>
+                                        <span class="truncate tabular-nums"
+                                              :class="manualBookingModal.event_date ? 'text-slate-800 font-semibold' : 'text-slate-400'"
+                                              x-text="formatPickerDate(manualBookingModal.event_date)"></span>
+                                    </span>
+                                    <svg class="w-4 h-4 text-slate-400 shrink-0 transition-transform duration-200"
+                                         :class="datePicker.open && datePicker.id === 'manual-event-start' ? 'rotate-180 text-brand-600' : ''"
+                                         aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M19 9l-7 7-7-7"/>
+                                    </svg>
+                                </button>
                             </div>
 
                             <div>
-                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">{{ __('admin.manual_booking.event_end') }}</label>
-                                <input type="date" name="event_end_date" x-model="manualBookingModal.event_end_date" :min="manualBookingModal.event_date || todayIso"
-                                       class="w-full rounded-xl border border-[#E5ECE9] bg-[#F8FAFA] px-3.5 py-2.5 text-xs sm:text-sm text-slate-800 focus:border-brand-500 focus:bg-white focus:outline-none">
+                                <label for="manual-event-end-btn" class="block text-xs font-semibold text-slate-700 mb-1.5">{{ __('admin.manual_booking.event_end') }}</label>
+                                <input type="hidden" name="event_end_date" :value="manualBookingModal.event_end_date">
+                                <button id="manual-event-end-btn" type="button"
+                                        @click="openDatePicker($el, {
+                                            id: 'manual-event-end',
+                                            value: manualBookingModal.event_end_date || manualBookingModal.event_date,
+                                            fallbackIso: manualBookingModal.event_date,
+                                            minIso: manualBookingModal.event_date || '',
+                                            rangeStart: manualBookingModal.event_date,
+                                            rangeEnd: manualBookingModal.event_end_date || manualBookingModal.event_date,
+                                            showBookings: true,
+                                            onSelect: (iso) => { manualBookingModal.event_end_date = iso; }
+                                        })"
+                                        aria-haspopup="dialog"
+                                        :aria-expanded="datePicker.open && datePicker.id === 'manual-event-end' ? 'true' : 'false'"
+                                        :class="datePicker.open && datePicker.id === 'manual-event-end' ? 'border-brand-600 ring-2 ring-brand-600/15 bg-white' : 'border-[#E5ECE9] bg-[#F8FAFA] hover:border-brand-300'"
+                                        class="w-full px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm font-medium flex items-center justify-between gap-2 transition cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
+                                    <span class="inline-flex items-center gap-2.5 min-w-0">
+                                        <svg class="w-4 h-4 shrink-0 transition-colors"
+                                             :class="manualBookingModal.event_end_date ? 'text-brand-600' : 'text-slate-400'"
+                                             aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                                        </svg>
+                                        <span class="truncate tabular-nums"
+                                              :class="manualBookingModal.event_end_date ? 'text-slate-800 font-semibold' : 'text-slate-400'"
+                                              x-text="formatPickerDate(manualBookingModal.event_end_date)"></span>
+                                    </span>
+                                    <svg class="w-4 h-4 text-slate-400 shrink-0 transition-transform duration-200"
+                                         :class="datePicker.open && datePicker.id === 'manual-event-end' ? 'rotate-180 text-brand-600' : ''"
+                                         aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M19 9l-7 7-7-7"/>
+                                    </svg>
+                                </button>
                             </div>
                         </div>
 
@@ -201,9 +264,37 @@
 
                             <div x-show="manualBookingModal.survey_requested" x-cloak class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                                 <div>
-                                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">{{ __('admin.manual_booking.survey_date') }} <span class="text-rose-500">*</span></label>
-                                    <input type="date" name="survey_date" x-model="manualBookingModal.survey_date" :min="todayIso" :max="manualBookingModal.event_date"
-                                           class="w-full rounded-xl border border-[#E5ECE9] bg-white px-3 py-2 text-xs text-slate-800 focus:border-brand-500 focus:outline-none">
+                                    <label for="manual-survey-date-btn" class="block text-[11px] font-semibold text-slate-600 mb-1">{{ __('admin.manual_booking.survey_date') }} <span class="text-rose-500">*</span></label>
+                                    <input type="hidden" name="survey_date" :value="manualBookingModal.survey_date">
+                                    <button id="manual-survey-date-btn" type="button"
+                                            @click="openDatePicker($el, {
+                                                id: 'manual-survey-date',
+                                                value: manualBookingModal.survey_date,
+                                                fallbackIso: manualBookingModal.event_date || todayIso,
+                                                maxIso: manualBookingModal.event_date || '',
+                                                nullable: true,
+                                                onSelect: (iso) => { manualBookingModal.survey_date = iso; }
+                                            })"
+                                            aria-haspopup="dialog"
+                                            :aria-expanded="datePicker.open && datePicker.id === 'manual-survey-date' ? 'true' : 'false'"
+                                            :class="datePicker.open && datePicker.id === 'manual-survey-date' ? 'border-brand-600 ring-2 ring-brand-600/15' : 'border-[#E5ECE9] hover:border-brand-300'"
+                                            class="w-full px-3 py-2 rounded-xl border bg-white text-xs font-medium flex items-center justify-between gap-2 transition cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
+                                        <span class="inline-flex items-center gap-2 min-w-0">
+                                            <svg class="w-3.5 h-3.5 shrink-0"
+                                                 :class="manualBookingModal.survey_date ? 'text-brand-600' : 'text-slate-400'"
+                                                 aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                                            </svg>
+                                            <span class="truncate tabular-nums"
+                                                  :class="manualBookingModal.survey_date ? 'text-slate-800 font-semibold' : 'text-slate-400'"
+                                                  x-text="formatPickerDate(manualBookingModal.survey_date, '', true)"></span>
+                                        </span>
+                                        <svg class="w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform duration-200"
+                                             :class="datePicker.open && datePicker.id === 'manual-survey-date' ? 'rotate-180 text-brand-600' : ''"
+                                             aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M19 9l-7 7-7-7"/>
+                                        </svg>
+                                    </button>
                                 </div>
 
                                 <!-- Custom Dropdown: Survey Time Slot -->
@@ -666,23 +757,56 @@
                         <button type="button"
                                 x-show="hasManualBookingDraft"
                                 x-cloak
+                                :disabled="manualBookingModal.submitting"
                                 @click="resetManualBookingDraft(true)"
-                                class="px-3.5 py-2 rounded-full text-rose-600 hover:bg-rose-50 font-semibold text-xs transition cursor-pointer">
+                                class="px-3.5 py-2 rounded-full text-rose-600 hover:bg-rose-50 disabled:opacity-40 disabled:cursor-not-allowed font-semibold text-xs transition cursor-pointer">
                             Reset
                         </button>
                         <div class="flex items-center justify-end gap-2.5 ml-auto">
                             <button type="button" @click="closeManualBookingModal()"
-                                    class="px-5 py-2.5 rounded-full border border-[#DCE5E2] text-slate-700 font-semibold text-xs hover:bg-slate-50 transition cursor-pointer">
+                                    :disabled="manualBookingModal.submitting"
+                                    class="px-5 py-2.5 rounded-full border border-[#DCE5E2] text-slate-700 font-semibold text-xs hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer">
                                 {{ __('admin.detail.cancel') }}
                             </button>
                             <button type="submit"
-                                    :disabled="!canSubmitManualBooking"
-                                    class="px-6 py-2.5 rounded-full bg-brand-600 hover:bg-brand-700 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-brand-600 disabled:shadow-none text-white font-bold text-xs transition shadow-pill cursor-pointer active:scale-95">
-                                {{ __('admin.manual_booking.submit_btn') }}
+                                    :disabled="!canSubmitManualBooking || manualBookingModal.submitting"
+                                    class="px-6 py-2.5 rounded-full bg-brand-600 hover:bg-brand-700 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-brand-600 disabled:shadow-none text-white font-bold text-xs transition shadow-pill cursor-pointer active:scale-95 inline-flex items-center gap-2">
+                                <svg x-show="manualBookingModal.submitting" x-cloak class="w-3.5 h-3.5 animate-spin shrink-0" aria-hidden="true" fill="none" viewBox="0 0 24 24">
+                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
+                                    <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                                </svg>
+                                <span x-text="manualBookingModal.submitting ? (locale === 'id' ? 'Menyimpan Pesanan...' : 'Saving Booking...') : '{{ __('admin.manual_booking.submit_btn') }}'"></span>
                             </button>
                         </div>
                     </div>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <!-- Full-Screen Submitting Loading Overlay (Prevents Double-Click & Shows Progress) -->
+    <div x-show="manualBookingModal.submitting || editBookingModal.submitting"
+         x-cloak
+         x-transition:enter="transition ease-out duration-200"
+         x-transition:enter-start="opacity-0"
+         x-transition:enter-end="opacity-100"
+         role="status"
+         aria-live="assertive"
+         class="fixed inset-0 z-[90] bg-slate-950/55 backdrop-blur-xs flex items-center justify-center p-5">
+        <div class="bg-white rounded-3xl max-w-xs w-full p-6 shadow-2xl border border-[#E5ECE9] text-center space-y-4">
+            <div class="relative w-12 h-12 mx-auto">
+                <div class="absolute inset-0 rounded-full border-[3px] border-brand-100"></div>
+                <div class="absolute inset-0 rounded-full border-[3px] border-brand-600 border-t-transparent animate-spin"></div>
+            </div>
+            <div class="space-y-1">
+                <p class="text-sm font-extrabold text-slate-900 tracking-tight"
+                   x-text="manualBookingModal.submitting
+                       ? (locale === 'id' ? 'Sedang Menyimpan Pesanan...' : 'Saving Manual Booking...')
+                       : (locale === 'id' ? 'Menyimpan Perubahan...' : 'Saving Changes...')"></p>
+                <p class="text-[11px] text-slate-500 leading-relaxed"
+                   x-text="locale === 'id'
+                       ? 'Mohon tunggu sebentar dan jangan tutup halaman atau klik tombol simpan lagi. Data pesanan & sinkronisasi sedang diproses.'
+                       : 'Please wait a moment and do not close this page or click save again. Booking data & sync are being processed.'"></p>
+            </div>
         </div>
     </div>

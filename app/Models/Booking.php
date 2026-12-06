@@ -61,6 +61,7 @@ class Booking extends Model
     public function getEventTypeLabelAttribute(): string
     {
         return match ($this->event_type) {
+            'lamaran'     => 'Lamaran / Engagement',
             'khitanan'    => 'Khitanan / Sunatan',
             'tasyakuran'  => 'Tasyakuran / Pengajian',
             'instansi'    => 'Acara Instansi / Event',
@@ -185,6 +186,7 @@ class Booking extends Model
 
         $orderSubject = match ($eventType) {
             'sewa_alat'  => 'sewa alat & perlengkapan acara',
+            'lamaran'    => 'sewa tenda acara lamaran / engagement',
             'khitanan'   => $this->child_name ? "sewa tenda acara khitanan {$this->child_name}" : 'sewa tenda acara khitanan',
             'tasyakuran' => 'sewa tenda acara tasyakuran / pengajian',
             'instansi'   => 'sewa tenda acara instansi / event',
@@ -227,6 +229,7 @@ class Booking extends Model
 
             $closingCompleted = match ($eventType) {
                 'pernikahan' => "Keluarga besar {$brandName} mengucapkan selamat menempuh hidup baru, semoga menjadi keluarga yang sakinah, mawaddah, warahmah. Terima kasih sebesar-besarnya telah mempercayakan kebutuhan tenda & perlengkapan acara kepada kami! 🙏",
+                'lamaran'    => "Selamat atas acara lamarannya, semoga dilancarkan hingga hari pernikahan nanti. Terima kasih sebesar-besarnya telah mempercayakan kebutuhan tenda & perlengkapan acara kepada {$brandName}! 🙏",
                 'khitanan'   => "Semoga ananda menjadi anak yang sholeh, sehat, dan berbakti kepada orang tua. Terima kasih telah mempercayakan kebutuhan tenda & perlengkapan acara kepada {$brandName}! 🙏",
                 default      => "Terima kasih sebesar-besarnya telah mempercayakan kebutuhan tenda & perlengkapan acara kepada {$brandName}. Semoga sukses dan lancar selalu! 🙏",
             };

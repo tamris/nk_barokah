@@ -491,6 +491,7 @@ return [
         'event_type'               => 'Event Type',
         'event_type_ph'            => 'Select event type...',
         'type_pernikahan'          => 'Wedding (Pernikahan)',
+        'type_lamaran'             => 'Engagement (Lamaran)',
         'type_khitanan'            => 'Circumcision (Khitanan)',
         'type_tasyakuran'          => 'Thanksgiving / Gathering (Tasyakuran)',
         'type_instansi'            => 'Corporate / Institution Event',

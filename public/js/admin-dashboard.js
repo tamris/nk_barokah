@@ -176,6 +176,7 @@ document.addEventListener('alpine:init', () => {
             };
         },
         closeCashFlowModal() {
+            this.closeDatePicker(false);
             this.cashFlowModal.open = false;
             this.cashFlowModal.categoryDropdownOpen = false;
             this.cashFlowModal.bookingDropdownOpen = false;
@@ -650,6 +651,8 @@ document.addEventListener('alpine:init', () => {
 
         manualBookingModal: {
             open: false,
+            submitting: false,
+            submission_token: '',
             action: config.bookingStoreUrl || '/admin/bookings',
             event_type: '',
             customer_name: '',
@@ -688,12 +691,22 @@ document.addEventListener('alpine:init', () => {
             formError: ''
         },
         _manualBookingInitialized: false,
+        generateSubmissionToken() {
+            if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+                return crypto.randomUUID();
+            }
+            return 'nkb-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12);
+        },
         openManualBookingModal() {
             if (!this._manualBookingInitialized) {
                 this.resetManualBookingDraft(true);
                 return;
             }
             this.manualBookingModal.open = true;
+            this.manualBookingModal.submitting = false;
+            if (!this.manualBookingModal.submission_token) {
+                this.manualBookingModal.submission_token = this.generateSubmissionToken();
+            }
             this.manualBookingModal.openMenu = null;
         },
         resetManualBookingDraft(keepOpen = true) {
@@ -701,6 +714,8 @@ document.addEventListener('alpine:init', () => {
             this._manualBookingInitialized = true;
             this.manualBookingModal = {
                 open: Boolean(keepOpen),
+                submitting: false,
+                submission_token: this.generateSubmissionToken(),
                 action: config.bookingStoreUrl || '/admin/bookings',
                 event_type: '',
                 customer_name: '',
@@ -771,6 +786,8 @@ document.addEventListener('alpine:init', () => {
             );
         },
         handleManualBackdropClick() {
+            if (this.manualBookingModal.submitting) return;
+            if (this.isDatePickerBlockingBackdrop()) return;
             if (this.hasManualBookingDraft) {
                 this.manualBookingModal.openMenu = null;
                 return;
@@ -778,6 +795,8 @@ document.addEventListener('alpine:init', () => {
             this.closeManualBookingModal();
         },
         closeManualBookingModal() {
+            if (this.manualBookingModal.submitting) return;
+            this.closeDatePicker(false);
             this.manualBookingModal.open = false;
             this.manualBookingModal.openMenu = null;
         },
@@ -816,10 +835,7 @@ document.addEventListener('alpine:init', () => {
         },
         syncManualEndDate() {
             const m = this.manualBookingModal;
-            if (m.event_date && this.todayIso && m.event_date < this.todayIso) {
-                m.event_date = this.todayIso;
-            }
-            if (!m.event_end_date || m.event_end_date < m.event_date) {
+            if (m.event_date && (!m.event_end_date || m.event_end_date < m.event_date)) {
                 m.event_end_date = m.event_date;
             }
         },
@@ -931,7 +947,7 @@ document.addEventListener('alpine:init', () => {
             if (!m.event_type) return false;
             if (!String(m.customer_name || '').trim()) return false;
             if (String(m.customer_phone || '').replace(/\D/g, '').length < 8) return false;
-            if (!m.event_date || (this.todayIso && m.event_date < this.todayIso)) return false;
+            if (!m.event_date) return false;
             if (m.event_end_date && m.event_end_date < m.event_date) return false;
             if (m.survey_requested && (!m.survey_date || !m.survey_time_slot)) return false;
 
@@ -954,6 +970,10 @@ document.addEventListener('alpine:init', () => {
         },
         validateManualBookingSubmit(e) {
             const m = this.manualBookingModal;
+            if (m.submitting) {
+                e.preventDefault();
+                return false;
+            }
             m.formError = '';
             const fail = (idMsg, enMsg) => {
                 e.preventDefault();
@@ -968,10 +988,16 @@ document.addEventListener('alpine:init', () => {
                     'Please select an event type first.'
                 );
             }
-            if (m.event_date && this.todayIso && m.event_date < this.todayIso) {
+            if (!m.event_date) {
                 return fail(
-                    'Tanggal mulai acara tidak boleh lebih lama dari hari ini.',
-                    'Event start date cannot be in the past.'
+                    'Silakan pilih tanggal mulai acara terlebih dahulu.',
+                    'Please select an event start date first.'
+                );
+            }
+            if (m.event_end_date && m.event_end_date < m.event_date) {
+                return fail(
+                    'Tanggal selesai acara tidak boleh lebih awal dari tanggal mulai.',
+                    'Event end date cannot be earlier than the start date.'
                 );
             }
             if (m.survey_requested && !m.survey_time_slot) {
@@ -1013,11 +1039,18 @@ document.addEventListener('alpine:init', () => {
                     'Please select an initial booking status first.'
                 );
             }
+            if (!m.submission_token) {
+                m.submission_token = this.generateSubmissionToken();
+            }
+            this.closeDatePicker(false);
+            m.openMenu = null;
+            m.submitting = true;
             return true;
         },
 
         editBookingModal: {
             open: false,
+            submitting: false,
             id: null,
             code: '',
             action: '',
@@ -1055,6 +1088,7 @@ document.addEventListener('alpine:init', () => {
             const customPrice = isCustom ? Math.round(Number(item.package_price || 0)) : 0;
             this.editBookingModal = {
                 open: true,
+                submitting: false,
                 id: item.id,
                 code: item.code || '',
                 action: item.update_url || ('/admin/bookings/' + item.id),
@@ -1065,9 +1099,6 @@ document.addEventListener('alpine:init', () => {
                 customer_email: (item.email && item.email !== '-') ? item.email : '',
                 event_date: item.event_date_iso || '',
                 event_end_date: item.event_end_date_iso || item.event_date_iso || '',
-                min_event_date: (item.event_date_iso && this.todayIso && item.event_date_iso < this.todayIso)
-                    ? item.event_date_iso
-                    : (this.todayIso || ''),
                 package_mode: isCustom ? 'custom' : 'catalog',
                 package_id: (item.event_type === 'sewa_alat' || isCustom) ? '' : String(item.package_id || ''),
                 custom_package_name: isCustom ? (item.service || '') : '',
@@ -1100,6 +1131,8 @@ document.addEventListener('alpine:init', () => {
             e.target.value = this.editBookingModal[displayField];
         },
         closeEditBookingModal() {
+            if (this.editBookingModal.submitting) return;
+            this.closeDatePicker(false);
             this.editBookingModal.open = false;
             this.editBookingModal.openMenu = null;
         },
@@ -1177,8 +1210,17 @@ document.addEventListener('alpine:init', () => {
         },
         validateEditBookingSubmit(e) {
             const m = this.editBookingModal;
+            if (m.submitting) {
+                e.preventDefault();
+                return false;
+            }
             m.formError = '';
-            if (m.event_type === 'sewa_alat') return true;
+            if (m.event_type === 'sewa_alat') {
+                this.closeDatePicker(false);
+                m.openMenu = null;
+                m.submitting = true;
+                return true;
+            }
             if (m.package_mode === 'custom') {
                 if (!String(m.custom_package_name || '').trim()) {
                     e.preventDefault();
@@ -1187,6 +1229,9 @@ document.addEventListener('alpine:init', () => {
                         : 'Please enter the custom package name.';
                     return false;
                 }
+                this.closeDatePicker(false);
+                m.openMenu = null;
+                m.submitting = true;
                 return true;
             }
             if (!m.package_id) {
@@ -1196,6 +1241,9 @@ document.addEventListener('alpine:init', () => {
                     : 'Please select a tent package first.';
                 return false;
             }
+            this.closeDatePicker(false);
+            m.openMenu = null;
+            m.submitting = true;
             return true;
         },
 
@@ -2113,6 +2161,285 @@ document.addEventListener('alpine:init', () => {
         },
         triggerConfirm(title, message, subtext, actionUrl, btnText, btnClass = 'bg-brand-600 hover:bg-brand-700 text-white', iconType = 'check', method = 'POST') {
             this.confirmModal = { open: true, title, message, subtext, actionUrl, btnText, btnClass, iconType, method };
+        },
+
+        // =====================================================================
+        // CUSTOM NK BAROKAH DATE PICKER (LOCATION-AGNOSTIC, ZERO UTC DRIFT)
+        // =====================================================================
+        datePicker: {
+            open: false,
+            id: '',
+            value: '',
+            minIso: '',
+            maxIso: '',
+            rangeStart: '',
+            rangeEnd: '',
+            showBookings: false,
+            excludeBookingId: null,
+            nullable: false,
+            view: 'days',
+            viewYear: Number(config.currentRealYear || new Date().getFullYear()),
+            viewMonth: Number(config.currentRealMonth || (new Date().getMonth() + 1)),
+            yearPageStart: Math.floor(Number(config.currentRealYear || new Date().getFullYear()) / 12) * 12,
+            top: 0,
+            left: 0,
+            width: 320,
+            mobileCentered: false,
+            triggerEl: null,
+            onSelect: null,
+            _justClosedAt: 0,
+        },
+        parseIsoParts(iso) {
+            if (!iso || typeof iso !== 'string') return null;
+            const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso.trim());
+            if (!m) return null;
+            const year = Number(m[1]);
+            const month = Number(m[2]);
+            const day = Number(m[3]);
+            if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+            return { year, month, day };
+        },
+        toIsoDate(year, month, day) {
+            return `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        },
+        formatPickerDate(iso, placeholder = '', compact = false) {
+            const parts = this.parseIsoParts(iso);
+            if (!parts) {
+                return placeholder || (this.locale === 'id' ? 'Pilih tanggal' : 'Select date');
+            }
+            const monthShortLabel = this.monthShort[parts.month - 1] || '';
+            const prettyMonth = monthShortLabel
+                ? monthShortLabel.charAt(0).toUpperCase() + monthShortLabel.slice(1).toLowerCase()
+                : String(parts.month);
+            if (compact) {
+                return `${parts.day} ${prettyMonth} ${parts.year}`;
+            }
+            const dowIdx = new Date(parts.year, parts.month - 1, parts.day).getDay();
+            const dow = this.dayNamesShort[dowIdx] || '';
+            return `${dow}, ${parts.day} ${prettyMonth} ${parts.year}`;
+        },
+        isDatePickerBlockingBackdrop() {
+            return this.datePicker.open || (Date.now() - (this.datePicker._justClosedAt || 0) < 200);
+        },
+        openDatePicker(triggerEl, opts = {}) {
+            const targetId = opts.id || 'default';
+            if (this.datePicker.open && this.datePicker.id === targetId) {
+                this.closeDatePicker(false);
+                return;
+            }
+            if (this.manualBookingModal) this.manualBookingModal.openMenu = null;
+            if (this.editBookingModal) this.editBookingModal.openMenu = null;
+            if (this.cashFlowModal) {
+                this.cashFlowModal.categoryDropdownOpen = false;
+                this.cashFlowModal.bookingDropdownOpen = false;
+            }
+
+            const baseIso = opts.value || opts.fallbackIso || this.todayIso;
+            const parts = this.parseIsoParts(baseIso) || {
+                year: Number(this.currentRealYear || new Date().getFullYear()),
+                month: Number(this.currentRealMonth || (new Date().getMonth() + 1)),
+                day: Number(this.currentRealDay || new Date().getDate()),
+            };
+
+            this.datePicker.id = targetId;
+            this.datePicker.value = opts.value || '';
+            this.datePicker.minIso = opts.minIso || '';
+            this.datePicker.maxIso = opts.maxIso || '';
+            this.datePicker.rangeStart = opts.rangeStart || '';
+            this.datePicker.rangeEnd = opts.rangeEnd || '';
+            this.datePicker.showBookings = Boolean(opts.showBookings);
+            this.datePicker.excludeBookingId = opts.excludeBookingId ?? null;
+            this.datePicker.nullable = Boolean(opts.nullable);
+            this.datePicker.view = 'days';
+            this.datePicker.viewYear = parts.year;
+            this.datePicker.viewMonth = parts.month;
+            this.datePicker.yearPageStart = Math.floor(parts.year / 12) * 12;
+            this.datePicker.triggerEl = triggerEl || null;
+            this.datePicker.onSelect = typeof opts.onSelect === 'function' ? opts.onSelect : null;
+            this.positionDatePicker();
+            this.datePicker.open = true;
+        },
+        positionDatePicker() {
+            const vw = window.innerWidth || 1024;
+            const vh = window.innerHeight || 768;
+            const popW = Math.min(324, vw - 24);
+            const popH = 384;
+            this.datePicker.width = popW;
+
+            const el = this.datePicker.triggerEl;
+            if (!el || vw < 460) {
+                this.datePicker.mobileCentered = true;
+                this.datePicker.left = Math.max(12, Math.round((vw - popW) / 2));
+                this.datePicker.top = Math.max(16, Math.round((vh - popH) / 2));
+                return;
+            }
+
+            this.datePicker.mobileCentered = false;
+            const rect = el.getBoundingClientRect();
+            const spaceBelow = vh - rect.bottom - 12;
+            const spaceAbove = rect.top - 12;
+
+            let top;
+            if (spaceBelow >= popH || spaceBelow >= spaceAbove) {
+                top = Math.min(rect.bottom + 8, vh - popH - 12);
+            } else {
+                top = Math.max(12, rect.top - popH - 8);
+            }
+            const left = Math.max(12, Math.min(rect.left, vw - popW - 12));
+
+            this.datePicker.top = Math.round(top);
+            this.datePicker.left = Math.round(left);
+        },
+        closeDatePicker(restoreFocus = false) {
+            if (!this.datePicker.open) return;
+            const trigger = this.datePicker.triggerEl;
+            this.datePicker.open = false;
+            this.datePicker._justClosedAt = Date.now();
+            if (restoreFocus && trigger && typeof trigger.focus === 'function') {
+                this.$nextTick(() => trigger.focus());
+            }
+        },
+        datePickerPrev() {
+            const dp = this.datePicker;
+            if (dp.view === 'years') {
+                dp.yearPageStart -= 12;
+                return;
+            }
+            if (dp.view === 'months') {
+                dp.viewYear -= 1;
+                return;
+            }
+            if (dp.viewMonth === 1) {
+                dp.viewMonth = 12;
+                dp.viewYear -= 1;
+            } else {
+                dp.viewMonth -= 1;
+            }
+        },
+        datePickerNext() {
+            const dp = this.datePicker;
+            if (dp.view === 'years') {
+                dp.yearPageStart += 12;
+                return;
+            }
+            if (dp.view === 'months') {
+                dp.viewYear += 1;
+                return;
+            }
+            if (dp.viewMonth === 12) {
+                dp.viewMonth = 1;
+                dp.viewYear += 1;
+            } else {
+                dp.viewMonth += 1;
+            }
+        },
+        datePickerToggleYears() {
+            const dp = this.datePicker;
+            if (dp.view === 'years') {
+                dp.view = 'days';
+            } else {
+                dp.yearPageStart = Math.floor(dp.viewYear / 12) * 12;
+                dp.view = 'years';
+            }
+        },
+        get datePickerYearGrid() {
+            const start = this.datePicker.yearPageStart || 2020;
+            const years = [];
+            for (let i = 0; i < 12; i++) years.push(start + i);
+            return years;
+        },
+        get datePickerTodayDisabled() {
+            const dp = this.datePicker;
+            if (!this.todayIso) return true;
+            if (dp.minIso && this.todayIso < dp.minIso) return true;
+            if (dp.maxIso && this.todayIso > dp.maxIso) return true;
+            return false;
+        },
+        get datePickerDays() {
+            const dp = this.datePicker;
+            const year = dp.viewYear || Number(this.currentRealYear || 2026);
+            const month = dp.viewMonth || 1;
+            const firstDow = new Date(year, month - 1, 1).getDay();
+            const daysInMonth = new Date(year, month, 0).getDate();
+            const prevMonthDays = new Date(year, month - 1, 0).getDate();
+
+            const prevYear = month === 1 ? year - 1 : year;
+            const prevMonth = month === 1 ? 12 : month - 1;
+            const nextYear = month === 12 ? year + 1 : year;
+            const nextMonth = month === 12 ? 1 : month + 1;
+
+            const cells = [];
+            for (let i = firstDow - 1; i >= 0; i--) {
+                const d = prevMonthDays - i;
+                cells.push({ iso: this.toIsoDate(prevYear, prevMonth, d), day: d, isCurrentMonth: false });
+            }
+            for (let d = 1; d <= daysInMonth; d++) {
+                cells.push({ iso: this.toIsoDate(year, month, d), day: d, isCurrentMonth: true });
+            }
+            let nextDay = 1;
+            while (cells.length < 42) {
+                cells.push({ iso: this.toIsoDate(nextYear, nextMonth, nextDay), day: nextDay, isCurrentMonth: false });
+                nextDay++;
+            }
+
+            const bookedSet = new Set();
+            if (dp.showBookings && cells.length > 0) {
+                const gridStart = cells[0].iso;
+                const gridEnd = cells[cells.length - 1].iso;
+                const excludeId = dp.excludeBookingId != null ? String(dp.excludeBookingId) : null;
+                (this.allBookings || []).forEach(b => {
+                    if (b.raw_status === 'rejected' || b.raw_status === 'completed') return;
+                    if (excludeId && String(b.id) === excludeId) return;
+                    const bStart = b.event_date_iso;
+                    const bEnd = b.event_end_date_iso || bStart;
+                    if (!bStart || bEnd < gridStart || bStart > gridEnd) return;
+                    const clampedStart = bStart < gridStart ? gridStart : bStart;
+                    const clampedEnd = bEnd > gridEnd ? gridEnd : bEnd;
+                    let cur = clampedStart;
+                    let guard = 0;
+                    while (cur <= clampedEnd && guard < 45) {
+                        bookedSet.add(cur);
+                        cur = this.addDaysToIso(cur, 1);
+                        guard++;
+                    }
+                });
+            }
+
+            const hasRangeSpan = Boolean(dp.rangeStart && dp.rangeEnd && dp.rangeEnd > dp.rangeStart);
+
+            return cells.map(c => ({
+                ...c,
+                isToday: c.iso === this.todayIso,
+                isSelected: Boolean(dp.value && c.iso === dp.value),
+                isRangeStart: Boolean(dp.rangeStart && c.iso === dp.rangeStart),
+                isRangeEnd: Boolean(dp.rangeEnd && c.iso === dp.rangeEnd),
+                isInRange: hasRangeSpan && c.iso > dp.rangeStart && c.iso < dp.rangeEnd,
+                hasRangeSpan,
+                isDisabled: Boolean((dp.minIso && c.iso < dp.minIso) || (dp.maxIso && c.iso > dp.maxIso)),
+                hasBooking: bookedSet.has(c.iso),
+            }));
+        },
+        selectDatePickerDay(iso) {
+            const dp = this.datePicker;
+            if (!iso) return;
+            if ((dp.minIso && iso < dp.minIso) || (dp.maxIso && iso > dp.maxIso)) return;
+            dp.value = iso;
+            if (typeof dp.onSelect === 'function') {
+                dp.onSelect(iso);
+            }
+            this.closeDatePicker(true);
+        },
+        selectDatePickerToday() {
+            if (this.datePickerTodayDisabled) return;
+            this.selectDatePickerDay(this.todayIso);
+        },
+        clearDatePicker() {
+            const dp = this.datePicker;
+            dp.value = '';
+            if (typeof dp.onSelect === 'function') {
+                dp.onSelect('');
+            }
+            this.closeDatePicker(true);
         }
     }));
 });

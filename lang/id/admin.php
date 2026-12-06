@@ -491,6 +491,7 @@ return [
         'event_type'               => 'Jenis Acara',
         'event_type_ph'            => 'Pilih jenis acara...',
         'type_pernikahan'          => 'Pernikahan (Akad & Resepsi)',
+        'type_lamaran'             => 'Lamaran / Engagement',
         'type_khitanan'            => 'Khitanan / Sunatan',
         'type_tasyakuran'          => 'Tasyakuran / Pengajian / Aqiqah',
         'type_instansi'            => 'Acara Instansi / Event',

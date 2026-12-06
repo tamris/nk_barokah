@@ -26,6 +26,7 @@
             childName: '{{ old("child_name", "") }}',
             eventTypes: [
                 { id: 'pernikahan', label: 'Pernikahan (Akad & Resepsi)' },
+                { id: 'lamaran', label: 'Lamaran / Engagement' },
                 { id: 'khitanan', label: 'Khitanan / Sunatan' },
                 { id: 'tasyakuran', label: 'Tasyakuran / Pengajian / Aqiqah' },
                 { id: 'instansi', label: 'Acara Instansi / Komunitas / Event' },
@@ -67,6 +68,7 @@
                     case 'khitanan': return 'Kapan tanggal acara khitanan?';
                     case 'tasyakuran': return 'Kapan tanggal tasyakuran / pengajian?';
                     case 'instansi': return 'Kapan jadwal kegiatan instansi?';
+                    case 'lamaran': return 'Kapan tanggal acara lamaran Anda?';
                     case 'pernikahan': return 'Kapan tanggal pernikahan Anda?';
                     default: return 'Kapan tanggal acara Anda?';
                 }
@@ -81,6 +83,7 @@
             get step2Heading() {
                 switch(this.eventType) {
                     case 'sewa_alat': return 'Pilih alat pesta yang disewa';
+                    case 'lamaran': return 'Pilih paket acara lamaran Anda';
                     case 'khitanan': return 'Pilih paket acara khitanan Anda';
                     case 'tasyakuran': return 'Pilih paket tasyakuran / pengajian';
                     case 'instansi': return 'Pilih paket kegiatan instansi Anda';
@@ -98,6 +101,7 @@
                 switch(this.eventType) {
                     case 'sewa_alat': return 'Langkah 3 dari 4 • Data Penyewa Alat';
                     case 'instansi': return 'Langkah 3 dari 4 • Data Penanggung Jawab';
+                    case 'lamaran': return 'Langkah 3 dari 4 • Data Calon Pengantin';
                     case 'pernikahan': return 'Langkah 3 dari 4 • Data Calon Pengantin';
                     default: return 'Langkah 3 dari 4 • Data Pemesan Acara';
                 }
@@ -106,6 +110,7 @@
                 switch(this.eventType) {
                     case 'sewa_alat': return 'Data Pemesan / Penyewa Alat';
                     case 'instansi': return 'Data Instansi & Penanggung Jawab';
+                    case 'lamaran': return 'Data Pasangan / Pemesan Lamaran';
                     case 'pernikahan': return 'Data Calon Pengantin';
                     default: return 'Data Pemesan / Tuan Rumah';
                 }
@@ -114,6 +119,7 @@
                 switch(this.eventType) {
                     case 'sewa_alat': return 'Masukkan nama lengkap dan kontak WhatsApp untuk konfirmasi pengiriman alat sewa.';
                     case 'instansi': return 'Masukkan nama instansi/organisasi, PIC, dan kontak WhatsApp untuk koordinasi kegiatan.';
+                    case 'lamaran': return 'Masukkan nama pasangan dan kontak WhatsApp untuk koordinasi acara lamaran.';
                     case 'pernikahan': return 'Masukkan nama kedua mempelai dan kontak WhatsApp untuk koordinasi dan surat perjanjian resmi.';
                     default: return 'Masukkan nama tuan rumah dan kontak WhatsApp untuk koordinasi acara resmi.';
                 }
@@ -122,6 +128,7 @@
                 switch(this.eventType) {
                     case 'sewa_alat': return 'Nama Lengkap Pemesan';
                     case 'instansi': return 'Nama Instansi / Komunitas & PIC';
+                    case 'lamaran': return 'Nama Pasangan (Lamaran / Engagement)';
                     case 'khitanan': return 'Nama Orang Tua / Tuan Rumah';
                     case 'tasyakuran': return 'Nama Pemesan / Tuan Rumah';
                     default: return 'Nama Calon Pengantin (Kedua Mempelai)';
@@ -131,6 +138,7 @@
                 switch(this.eventType) {
                     case 'sewa_alat': return 'Cth: Citra Lestari / Bpk. Hendra';
                     case 'instansi': return 'Cth: PT Barokah Abadi (PIC: Budi Prasetyo)';
+                    case 'lamaran': return 'Nama pasangan (cth: Reza & Dian)';
                     case 'khitanan': return 'Cth: Bpk. H. Ahmad & Ibu Siti';
                     case 'tasyakuran': return 'Cth: Bpk. H. Rahmat / Ibu Hj. Aminah';
                     default: return 'Nama kedua mempelai (cth: Reza & Dian)';

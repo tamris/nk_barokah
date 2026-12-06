@@ -9,10 +9,10 @@
          x-transition:leave-start="opacity-100"
          x-transition:leave-end="opacity-0"
          class="fixed inset-0 z-50 overflow-y-auto bg-slate-950/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
-         @keydown.escape.window="cashFlowModal.categoryDropdownOpen ? (cashFlowModal.categoryDropdownOpen = false) : (cashFlowModal.bookingDropdownOpen ? (cashFlowModal.bookingDropdownOpen = false) : closeCashFlowModal())"
+         @keydown.escape.window="datePicker.open ? closeDatePicker(true) : (cashFlowModal.categoryDropdownOpen ? (cashFlowModal.categoryDropdownOpen = false) : (cashFlowModal.bookingDropdownOpen ? (cashFlowModal.bookingDropdownOpen = false) : closeCashFlowModal()))"
          x-cloak>
         <div class="relative bg-white rounded-t-[28px] sm:rounded-[28px] max-w-lg w-full max-h-[92dvh] flex flex-col overflow-hidden shadow-2xl border border-[#EDF2F0] transform transition-all"
-             @click.away="if (!cashFlowModal.description.trim() && cashFlowModal.amount <= 0 && !cashFlowModal.notes.trim()) closeCashFlowModal()"
+             @click.away="if (!isDatePickerBlockingBackdrop() && !cashFlowModal.description.trim() && cashFlowModal.amount <= 0 && !cashFlowModal.notes.trim()) closeCashFlowModal()"
              x-transition:enter="transition ease-out duration-200 transform"
              x-transition:enter-start="opacity-0 translate-y-4 sm:scale-95 sm:translate-y-2"
              x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100"
@@ -70,11 +70,32 @@
                     <!-- Date + Amount Side-by-Side -->
                     <div class="grid grid-cols-12 gap-2.5">
                         <div class="col-span-5">
-                            <label class="block text-xs font-semibold text-slate-700 mb-1.5">
+                            <label for="cf-tx-date-btn" class="block text-xs font-semibold text-slate-700 mb-1.5">
                                 {{ __('admin.cash_flow.field_date') }} <span class="text-rose-500">*</span>
                             </label>
-                            <input type="date" name="transaction_date" x-model="cashFlowModal.transaction_date" required
-                                   class="w-full h-11 px-3 rounded-xl border border-[#E5ECE9] bg-[#F8FAFA] text-xs font-semibold text-slate-900 focus:outline-none focus:border-brand-500 focus:bg-white transition">
+                            <input type="hidden" name="transaction_date" :value="cashFlowModal.transaction_date" required>
+                            <button id="cf-tx-date-btn" type="button"
+                                    @click="openDatePicker($el, {
+                                        id: 'cf-transaction-date',
+                                        value: cashFlowModal.transaction_date,
+                                        onSelect: (iso) => { cashFlowModal.transaction_date = iso; }
+                                    })"
+                                    aria-haspopup="dialog"
+                                    :aria-expanded="datePicker.open && datePicker.id === 'cf-transaction-date' ? 'true' : 'false'"
+                                    :class="datePicker.open && datePicker.id === 'cf-transaction-date' ? 'border-brand-600 ring-2 ring-brand-600/15 bg-white' : 'border-[#E5ECE9] bg-[#F8FAFA] hover:border-brand-300'"
+                                    class="w-full h-11 px-3 rounded-xl border text-xs font-semibold text-slate-900 flex items-center justify-between gap-1.5 transition cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
+                                <span class="inline-flex items-center gap-1.5 min-w-0">
+                                    <svg class="w-3.5 h-3.5 text-brand-600 shrink-0" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                                    </svg>
+                                    <span class="truncate tabular-nums" x-text="formatPickerDate(cashFlowModal.transaction_date, '', true)"></span>
+                                </span>
+                                <svg class="w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform duration-200"
+                                     :class="datePicker.open && datePicker.id === 'cf-transaction-date' ? 'rotate-180 text-brand-600' : ''"
+                                     aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M19 9l-7 7-7-7"/>
+                                </svg>
+                            </button>
                         </div>
                         <div class="col-span-7">
                             <label class="block text-xs font-semibold text-slate-700 mb-1.5">

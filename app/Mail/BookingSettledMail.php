@@ -46,6 +46,7 @@ class BookingSettledMail extends Mailable
 
         $closingNote = match ($booking->event_type) {
             'pernikahan' => 'Keluarga besar NK Barokah Tenda mengucapkan selamat menempuh hidup baru, semoga menjadi keluarga yang sakinah, mawaddah, warahmah.',
+            'lamaran'    => 'Selamat atas acara lamarannya, semoga dilancarkan hingga hari pernikahan nanti. Terima kasih telah mempercayakan NK Barokah Tenda.',
             'khitanan'   => 'Semoga ananda menjadi anak yang sholeh, sehat, dan berbakti kepada kedua orang tua.',
             default      => 'Terima kasih telah mempercayakan kebutuhan tenda dan perlengkapan acara Anda kepada NK Barokah Tenda.',
         };

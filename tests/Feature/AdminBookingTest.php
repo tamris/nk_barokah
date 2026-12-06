@@ -1531,6 +1531,104 @@ class AdminBookingTest extends TestCase
 
         Queue::assertNothingPushed();
     }
+
+    public function test_owner_can_create_and_edit_manual_bookings_with_past_dates(): void
+    {
+        Queue::fake();
+
+        $owner = User::where('role', User::ROLE_OWNER)->firstOrFail();
+        $paket1 = Package::where('slug', 'paket-1')->firstOrFail();
+
+        $pastStart = now()->subMonths(2)->format('Y-m-d');
+        $pastEnd = now()->subMonths(2)->addDay()->format('Y-m-d');
+
+        // 1. Owner creates a historical manual booking with past start & end dates
+        $createResponse = $this->actingAs($owner)->post(route('admin.bookings.store'), [
+            'event_type'     => 'pernikahan',
+            'customer_name'  => 'Order Lama Client',
+            'customer_phone' => '081234567890',
+            'event_date'     => $pastStart,
+            'event_end_date' => $pastEnd,
+            'package_id'     => $paket1->id,
+            'payment_type'   => 'lunas',
+            'status'         => 'confirmed',
+        ]);
+
+        $createResponse->assertSessionHasNoErrors();
+        $createResponse->assertSessionHas('success');
+
+        $booking = Booking::where('customer_name', 'ORDER LAMA CLIENT')->firstOrFail();
+        $this->assertEquals($pastStart, $booking->event_date->format('Y-m-d'));
+        $this->assertEquals($pastEnd, $booking->event_end_date->format('Y-m-d'));
+        $this->assertEquals(2, $booking->duration_days);
+
+        // 2. Owner edits the booking to an even earlier historical date
+        $earlierStart = now()->subMonths(5)->format('Y-m-d');
+        $earlierEnd = now()->subMonths(5)->format('Y-m-d');
+
+        $editResponse = $this->actingAs($owner)->put(route('admin.bookings.update', $booking->id), [
+            'event_type'     => 'pernikahan',
+            'customer_name'  => 'Order Lama Client',
+            'customer_phone' => '081234567890',
+            'event_date'     => $earlierStart,
+            'event_end_date' => $earlierEnd,
+            'package_id'     => $paket1->id,
+        ]);
+
+        $editResponse->assertSessionHasNoErrors();
+        $editResponse->assertSessionHas('success');
+
+        $fresh = $booking->fresh();
+        $this->assertEquals($earlierStart, $fresh->event_date->format('Y-m-d'));
+        $this->assertEquals($earlierEnd, $fresh->event_end_date->format('Y-m-d'));
+        $this->assertEquals(1, $fresh->duration_days);
+
+        // 3. End date earlier than start date is still rejected
+        $invalidRangeResponse = $this->actingAs($owner)->post(route('admin.bookings.store'), [
+            'event_type'     => 'pernikahan',
+            'customer_name'  => 'Invalid Range Test',
+            'customer_phone' => '081234567890',
+            'event_date'     => $pastEnd,
+            'event_end_date' => $pastStart,
+            'package_id'     => $paket1->id,
+            'payment_type'   => 'lunas',
+            'status'         => 'confirmed',
+        ]);
+
+        $invalidRangeResponse->assertSessionHasErrors('event_end_date');
+    }
+
+    public function test_manual_booking_submission_token_prevents_duplicate_records(): void
+    {
+        Queue::fake();
+
+        $owner = User::where('role', User::ROLE_OWNER)->firstOrFail();
+        $paket1 = Package::where('slug', 'paket-1')->firstOrFail();
+        $token = 'manual-test-token-' . uniqid();
+
+        $payload = [
+            'submission_token' => $token,
+            'event_type'       => 'pernikahan',
+            'customer_name'    => 'Megi Double Click Test',
+            'customer_phone'   => '081234567890',
+            'event_date'       => now()->addDays(10)->format('Y-m-d'),
+            'event_end_date'   => now()->addDays(11)->format('Y-m-d'),
+            'package_id'       => $paket1->id,
+            'payment_type'     => 'lunas',
+            'status'           => 'confirmed',
+        ];
+
+        $first = $this->actingAs($owner)->post(route('admin.bookings.store'), $payload);
+        $second = $this->actingAs($owner)->post(route('admin.bookings.store'), $payload);
+
+        $first->assertSessionHasNoErrors();
+        $second->assertSessionHasNoErrors();
+
+        $matches = Booking::where('customer_name', 'MEGI DOUBLE CLICK TEST')->get();
+        $this->assertCount(1, $matches);
+        $second->assertRedirect(route('admin.bookings.index', ['booking_id' => $matches->first()->id]));
+        Queue::assertPushed(SyncBookingToGoogleServicesJob::class, 1);
+    }
 }
 
 

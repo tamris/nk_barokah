@@ -129,11 +129,37 @@
                                            class="w-full px-3.5 py-2.5 rounded-2xl border border-[#E2EAE7] bg-white text-xs sm:text-sm font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15 transition shadow-2xs">
                                 </div>
                                 <div class="space-y-1.5">
-                                    <label class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
+                                    <label for="ops-setup-date-btn" class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
                                         Setup Date (Override H-2)
                                     </label>
-                                    <input type="date" name="setup_date" x-model="setupDate"
-                                           class="w-full px-3.5 py-2.5 rounded-2xl border border-[#E2EAE7] bg-white font-mono text-xs sm:text-sm font-semibold text-slate-900 focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15 transition shadow-2xs">
+                                    <input type="hidden" name="setup_date" :value="setupDate">
+                                    <button id="ops-setup-date-btn" type="button"
+                                            @click="openDatePicker($el, {
+                                                id: 'ops-setup-date',
+                                                value: setupDate,
+                                                fallbackIso: activeDetail?.event_date_iso || todayIso,
+                                                nullable: true,
+                                                onSelect: (iso) => { setupDate = iso; }
+                                            })"
+                                            aria-haspopup="dialog"
+                                            :aria-expanded="datePicker.open && datePicker.id === 'ops-setup-date' ? 'true' : 'false'"
+                                            :class="datePicker.open && datePicker.id === 'ops-setup-date' ? 'border-brand-600 ring-2 ring-brand-600/15' : 'border-[#E2EAE7] hover:border-brand-300'"
+                                            class="w-full px-3.5 py-2.5 rounded-2xl border bg-white text-xs sm:text-sm font-semibold text-slate-900 flex items-center justify-between gap-2 transition shadow-2xs cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
+                                        <span class="inline-flex items-center gap-2 min-w-0">
+                                            <svg class="w-4 h-4 shrink-0"
+                                                 :class="setupDate ? 'text-brand-600' : 'text-slate-400'"
+                                                 aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                                            </svg>
+                                            <span class="truncate tabular-nums" :class="setupDate ? 'text-slate-900' : 'text-slate-400 font-medium'"
+                                                  x-text="formatPickerDate(setupDate, locale === 'id' ? 'Default (H-2)' : 'Default (H-2)', true)"></span>
+                                        </span>
+                                        <svg class="w-4 h-4 text-slate-400 shrink-0 transition-transform duration-200"
+                                             :class="datePicker.open && datePicker.id === 'ops-setup-date' ? 'rotate-180 text-brand-600' : ''"
+                                             aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M19 9l-7 7-7-7"/>
+                                        </svg>
+                                    </button>
                                 </div>
                             </div>
 

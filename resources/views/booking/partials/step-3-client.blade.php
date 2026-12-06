@@ -347,8 +347,8 @@
 
                 </div>
 
-                <!-- Bagian Vendor (Relevan untuk Pernikahan & Khitanan) -->
-                <div x-show="eventType === 'pernikahan' || eventType === 'khitanan'" x-cloak class="space-y-4">
+                <!-- Bagian Vendor (Relevan untuk Pernikahan, Lamaran & Khitanan) -->
+                <div x-show="eventType === 'pernikahan' || eventType === 'lamaran' || eventType === 'khitanan'" x-cloak class="space-y-4">
                     <!-- Vendor Rekanan / Rujukan (Opsional) -->
                     <div class="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-card space-y-2.5">
                         <div class="flex items-center gap-2.5">
