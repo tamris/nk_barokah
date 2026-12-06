@@ -25,15 +25,15 @@
                         </p>
 
                         <h2 class="font-display text-4xl sm:text-5xl lg:text-[3.5rem] font-medium text-ink leading-[1.06] tracking-tight">
-                            Ruang Perayaan yang <span class="italic text-forest">Rapi, Kokoh, dan Berkelas</span>
+                            Terpasang Rapi, <span class="italic text-forest">Bikin Acara Tenang</span>
                         </h2>
 
                         <p class="text-sm sm:text-base text-graphite leading-[1.85] max-w-xl">
-                            Berbasis di Slawi, Kabupaten Tegal, <strong class="text-ink font-semibold">NK Barokah</strong> menyediakan persewaan tenda dekorasi, panggung pelaminan modern, dan perlengkapan pesta untuk pernikahan, khitanan, hingga acara instansi di area Tegal, Brebes, dan Pemalang.
+                            Berbasis di Slawi, Tegal, <strong class="text-ink font-semibold">NK Barokah</strong> melayani sewa tenda dekorasi, pelaminan modern, dan perlengkapan pesta untuk pernikahan, lamaran, khitanan, hingga acara instansi di area Tegal, Brebes, dan Pemalang.
                         </p>
 
                         <p class="text-sm sm:text-base text-graphite leading-[1.85] max-w-xl">
-                            Kami mengutamakan kebersihan kain plafon dan cover kursi, presisi pemasangan di lapangan, serta komunikasi personal sejak pengecekan tanggal hingga pembongkaran selesai.
+                            Buat kami, detail kecil itu penting — kain plafon dan cover kursi selalu bersih, rangka berdiri kokoh, dan tim sudah mulai pasang dari H-2 supaya di hari H Anda tinggal fokus menyambut tamu.
                         </p>
                     </div>
 
@@ -41,7 +41,7 @@
                     <div class="grid grid-cols-3 gap-6 pt-8 border-t border-hairline reveal-up" style="--reveal-delay: 100ms;">
                         <div>
                             <p class="font-display text-2xl sm:text-3xl font-semibold text-ink">H-2</p>
-                            <p class="text-[11px] sm:text-xs text-graphite mt-1 leading-snug">Loading tenda rapi sebelum hari acara</p>
+                            <p class="text-[11px] sm:text-xs text-graphite mt-1 leading-snug">Tenda terpasang sebelum hari H</p>
                         </div>
                         <div>
                             <p class="font-display text-2xl sm:text-3xl font-semibold text-ink">≤ {{ (int) ($settings['free_distance_km'] ?? 10) }} km</p>
@@ -49,7 +49,7 @@
                         </div>
                         <div>
                             <p class="font-display text-2xl sm:text-3xl font-semibold text-ink">Gratis</p>
-                            <p class="text-[11px] sm:text-xs text-graphite mt-1 leading-snug">Survey lokasi paket tenda &amp; dekor</p>
+                            <p class="text-[11px] sm:text-xs text-graphite mt-1 leading-snug">Survey lokasi biar ukuran tenda pas</p>
                         </div>
                     </div>
                 </div>
@@ -70,7 +70,7 @@
                     02 — Layanan Utama
                 </p>
                 <h2 class="font-display text-4xl sm:text-5xl lg:text-[3.4rem] font-medium text-ink leading-[1.06] tracking-tight">
-                    Dirancang untuk <span class="italic text-forest">Beragam Skala Perhelatan</span>
+                    Siap Menangani <span class="italic text-forest">Berbagai Konsep Acara</span>
                 </h2>
             </div>
 
@@ -110,7 +110,7 @@
                                 <div class="pt-2">
                                     <a href="{{ $chapter['wa_url'] }}" target="_blank" rel="noopener noreferrer"
                                        class="inline-flex items-center gap-2 text-xs font-semibold text-forest hover:text-ink transition group">
-                                        <span>Diskusikan layanan ini</span>
+                                        <span>{{ $chapter['cta'] ?? 'Cek jadwal layanan ini' }}</span>
                                         <svg class="w-3.5 h-3.5 transition-transform group-hover:translate-x-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"/></svg>
                                     </a>
                                 </div>
@@ -176,6 +176,13 @@
                             <h3 class="font-display text-3xl font-medium text-ink leading-tight">{{ $chapter['title'] }}</h3>
                             <p class="text-xs sm:text-sm text-graphite leading-relaxed">{{ $chapter['desc'] }}</p>
                             <p class="font-mono text-[11px] text-ink/65 pt-0.5">{{ $chapter['spec'] }}</p>
+                            <div class="pt-1.5">
+                                <a href="{{ $chapter['wa_url'] }}" target="_blank" rel="noopener noreferrer"
+                                   class="inline-flex items-center gap-1.5 text-xs font-semibold text-forest hover:text-ink transition">
+                                    <span>{{ $chapter['cta'] ?? 'Cek jadwal layanan ini' }}</span>
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"/></svg>
+                                </a>
+                            </div>
                         </div>
                     </article>
                 @endforeach

@@ -77,4 +77,15 @@ class LandingPageTest extends TestCase
         $response->assertSee('1.500.000');
         $response->assertSee('15 km');
     }
+
+    public function test_maintenance_503_page_renders_standalone_nk_barokah_view(): void
+    {
+        $html = view('errors.503')->render();
+
+        $this->assertStringContainsString('Pemeliharaan Sistem', $html);
+        $this->assertStringContainsString('NK Barokah', $html);
+        $this->assertStringContainsString('https://wa.me/', $html);
+        $this->assertStringContainsString('noindex, nofollow', $html);
+        $this->assertStringContainsString('instagram.com/nkbarokah', $html);
+    }
 }

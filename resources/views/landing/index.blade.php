@@ -3,13 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>NK Barokah — Persewaan Tenda Dekorasi &amp; Alat Pesta Eksklusif Slawi, Tegal</title>
-    <meta name="description" content="NK Barokah menyediakan persewaan tenda dekorasi, pelaminan modern 6M–8M, kursi Futura, panggung, dan set prasmanan berstandar premium di Slawi, Tegal, Brebes & Pemalang.">
+    <title>NK Barokah — Sewa Tenda Dekorasi &amp; Alat Pesta Slawi, Tegal</title>
+    <meta name="description" content="Sewa tenda VVIP, pelaminan modern 6M–8M, kursi Futura, panggung, dan alat prasmanan lengkap di Slawi, Tegal, Brebes & Pemalang. Rapi sejak H-2, survey gratis.">
 
     <!-- Open Graph / WhatsApp Link Preview -->
     <meta property="og:type" content="website">
-    <meta property="og:title" content="NK Barokah — Tenda Dekorasi &amp; Alat Pesta Eksklusif">
-    <meta property="og:description" content="Ruang perayaan yang rapi, kokoh, dan berkelas untuk pernikahan, khitanan, hingga acara instansi di Slawi & Tegal.">
+    <meta property="og:title" content="NK Barokah — Sewa Tenda Dekorasi &amp; Pelaminan Slawi, Tegal">
+    <meta property="og:description" content="Tenda bersih, terpasang rapi sejak H-2 untuk pernikahan, lamaran, khitanan, hingga acara instansi di Slawi & Tegal.">
     <meta property="og:image" content="{{ asset('images/landing/hero-ballroom-dark.webp') }}">
     <meta property="og:url" content="{{ url('/') }}">
 
@@ -273,7 +273,8 @@
                    :class="scrolled
                        ? 'bg-forest hover:bg-charcoal text-white'
                        : 'bg-white hover:bg-stone-bg text-charcoal'">
-                    <span>WhatsApp</span>
+                    <svg class="w-4 h-4 shrink-0" :class="scrolled ? 'text-white' : 'text-forest'" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.031 2C6.508 2 2.016 6.492 2.016 12.016c0 1.766.461 3.49 1.337 5.012L2 22l5.102-1.338a9.98 9.98 0 0 0 4.929 1.303h.004c5.522 0 10.015-4.492 10.015-10.016 0-2.675-1.042-5.19-2.933-7.081A9.95 9.95 0 0 0 12.031 2Zm5.851 14.198c-.248.698-1.448 1.336-2.014 1.42-.517.077-1.188.109-1.919-.122-.443-.141-1.012-.329-1.741-.644-3.063-1.324-5.063-4.417-5.216-4.621-.153-.204-1.244-1.656-1.244-3.159 0-1.503.786-2.242 1.066-2.548.279-.306.61-.383.813-.383.204 0 .407.002.585.011.188.009.44-.071.688.526.254.611.864 2.114.94 2.267.076.153.127.331.025.535-.102.204-.153.331-.305.509-.153.178-.321.398-.458.535-.153.153-.312.319-.134.625.178.306.791 1.306 1.699 2.116 1.167 1.041 2.151 1.364 2.456 1.517.306.153.484.127.662-.077.178-.204.764-.892.967-1.198.204-.306.407-.255.687-.153.28.102 1.782.841 2.088.994.306.153.509.229.585.357.076.127.076.739-.172 1.437Z"/></svg>
+                    <span>Cek Jadwal</span>
                 </a>
 
                 <button type="button"
@@ -334,24 +335,24 @@
                     </p>
 
                     <h1 class="font-display text-[3.1rem] sm:text-6xl lg:text-[4.9rem] font-medium text-white leading-[1.01] tracking-tight">
-                        <span class="block hero-mask-1">Merangkai Kemegahan</span>
-                        <span class="block italic text-white/90 mt-1 hero-mask-2">Momen Istimewa Anda</span>
+                        <span class="block hero-mask-1">Tenda Mewah untuk</span>
+                        <span class="block italic text-white/90 mt-1 hero-mask-2">Hari Bahagia Anda</span>
                     </h1>
 
                     <p class="hero-mask-3 text-sm sm:text-base text-white/80 leading-[1.8] max-w-lg font-normal">
-                        Persewaan tenda plafon eksklusif, dekorasi pelaminan modern, dan perlengkapan pesta berstandar estetika tinggi.
+                        Dari plafon VVIP ombak sampai pelaminan 8 meter — kain bersih, terpasang rapi sejak H-2, dan bikin tamu nyaman sepanjang acara.
                     </p>
 
                     <div class="hero-mask-4 flex flex-wrap items-center gap-4 pt-2">
                         <a href="{{ $waConsultUrl }}" target="_blank" rel="noopener noreferrer"
                            class="px-7 py-3.5 rounded-full bg-white hover:bg-stone-bg text-charcoal font-semibold text-xs sm:text-sm tracking-wide transition-all duration-300 inline-flex items-center gap-2.5 active:scale-[0.98]">
-                            <svg class="w-4 h-4 text-forest" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
-                            <span>Konsultasi via WhatsApp</span>
+                            <svg class="w-4 h-4 text-forest shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.031 2C6.508 2 2.016 6.492 2.016 12.016c0 1.766.461 3.49 1.337 5.012L2 22l5.102-1.338a9.98 9.98 0 0 0 4.929 1.303h.004c5.522 0 10.015-4.492 10.015-10.016 0-2.675-1.042-5.19-2.933-7.081A9.95 9.95 0 0 0 12.031 2Zm5.851 14.198c-.248.698-1.448 1.336-2.014 1.42-.517.077-1.188.109-1.919-.122-.443-.141-1.012-.329-1.741-.644-3.063-1.324-5.063-4.417-5.216-4.621-.153-.204-1.244-1.656-1.244-3.159 0-1.503.786-2.242 1.066-2.548.279-.306.61-.383.813-.383.204 0 .407.002.585.011.188.009.44-.071.688.526.254.611.864 2.114.94 2.267.076.153.127.331.025.535-.102.204-.153.331-.305.509-.153.178-.321.398-.458.535-.153.153-.312.319-.134.625.178.306.791 1.306 1.699 2.116 1.167 1.041 2.151 1.364 2.456 1.517.306.153.484.127.662-.077.178-.204.764-.892.967-1.198.204-.306.407-.255.687-.153.28.102 1.782.841 2.088.994.306.153.509.229.585.357.076.127.076.739-.172 1.437Z"/></svg>
+                            <span>Cek Tanggal Kosong</span>
                         </a>
 
                         <a href="#galeri"
                            class="px-5 py-3.5 rounded-full text-white/85 hover:text-white text-xs sm:text-sm font-medium tracking-wide transition inline-flex items-center gap-2">
-                            <span>Lihat Galeri</span>
+                            <span>Lihat Hasil Pemasangan</span>
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M19 9l-7 7-7-7"/></svg>
                         </a>
                     </div>
@@ -373,23 +374,6 @@
         @include('landing.partials.packages-and-addons')
         @include('landing.partials.process-faq-footer')
     </main>
-
-    <!-- MINIMAL FLOATING WHATSAPP PILL ON MOBILE (AFTER HERO) -->
-    <div x-show="showMobileDock"
-         x-cloak
-         x-transition:enter="transition ease-out duration-300"
-         x-transition:enter-start="opacity-0 translate-y-4"
-         x-transition:enter-end="opacity-100 translate-y-0"
-         x-transition:leave="transition ease-in duration-200"
-         x-transition:leave-start="opacity-100 translate-y-0"
-         x-transition:leave-end="opacity-0 translate-y-4"
-         class="md:hidden fixed bottom-4 right-4 z-30 pb-safe">
-        <a href="{{ $waConsultUrl }}" target="_blank" rel="noopener noreferrer"
-           class="px-5 py-3 rounded-full bg-forest text-white text-xs font-semibold tracking-wide shadow-[0_12px_32px_-6px_rgba(15,61,56,0.55)] inline-flex items-center gap-2">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
-            <span>Chat WhatsApp</span>
-        </a>
-    </div>
 
     <!-- ===================================================================== -->
     <!-- NATIVE <dialog> GALLERY LIGHTBOX (MODERN WEB GUIDANCE COMPLIANT)      -->
@@ -454,7 +438,6 @@
         function nkLanding(photos, storyMeta) {
             return {
                 scrolled: false,
-                showMobileDock: false,
                 mobileMenuOpen: false,
                 galleryFilter: 'all',
                 activeStory: 0,
@@ -485,7 +468,6 @@
                 handleScroll() {
                     const y = window.scrollY || window.pageYOffset || 0;
                     this.scrolled = y > 48;
-                    this.showMobileDock = y > 540;
                 },
 
                 scrollToChapter(index) {

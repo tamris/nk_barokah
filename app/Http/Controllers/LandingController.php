@@ -25,10 +25,10 @@ class LandingController extends Controller
 
         $waDisplay = Booking::formatDisplayPhone($adminWhatsappDigits);
         $waConsultUrl = $makeWaUrl(
-            'Halo Admin NK Barokah, saya ingin konsultasi mengenai sewa tenda / perlengkapan acara. Boleh cek ketersediaan tanggalnya?'
+            'Halo Admin NK Barokah, saya mau cek tanggal kosong untuk acara saya. Boleh dibantu infonya?'
         );
         $waCustomToolsUrl = $makeWaUrl(
-            'Halo Admin NK Barokah, saya ingin konsultasi Sewa Alat Pesta Lepas (tanpa tenda) untuk acara indoor/gedung. Mohon infonya ya.'
+            'Halo Admin NK Barokah, saya mau cek stok & harga sewa alat pesta satuan (tanpa tenda). Boleh kirim daftarnya?'
         );
 
         $packages = Package::where('is_active', true)
@@ -39,7 +39,7 @@ class LandingController extends Controller
             ->map(function (Package $pkg) use ($makeWaUrl) {
                 $formattedPrice = 'Rp ' . number_format((float) $pkg->base_price, 0, ',', '.');
                 $pkg->wa_url = $makeWaUrl(
-                    "Halo Admin NK Barokah, saya tertarik dengan {$pkg->name} ({$formattedPrice}). Boleh cek ketersediaan tanggalnya?"
+                    "Halo Admin NK Barokah, saya mau cek tanggal kosong untuk {$pkg->name} ({$formattedPrice}). Masih tersedia?"
                 );
 
                 return $pkg;
@@ -53,37 +53,41 @@ class LandingController extends Controller
                 'num'    => '01',
                 'label'  => 'Tenda VVIP & Plafon',
                 'title'  => 'VVIP Ombak, Benang & Ballroom',
-                'desc'   => 'Konstruksi tenda bentang lebar dengan plafon arsitektural khas NK Barokah — mulai dari VVIP Ombak/Gelombang, VVIP Benang, VIP Tirai, hingga konsep Ballroom Hitam & Full Putih.',
-                'spec'   => 'Bentang 60m² – 96m²+ · Loading Rapi H-2',
+                'desc'   => 'Mau nuansa putih terang yang lapang atau ballroom hitam yang dramatis? Pilihan plafon VVIP Ombak, Gelombang, Benang, sampai VIP Tirai siap disesuaikan dengan luas halaman Anda.',
+                'spec'   => 'Luas 60m² – 96m²+ · Pemasangan H-2',
+                'cta'    => 'Cek jadwal & ukuran tenda',
                 'image'  => asset('images/landing/vvip-ombak-white.webp'),
-                'wa_url' => $makeWaUrl('Halo Admin NK Barokah, saya ingin konsultasi Paket Tenda VVIP (Ombak / Benang / Ballroom).'),
+                'wa_url' => $makeWaUrl('Halo Admin NK Barokah, saya mau cek jadwal & info Tenda VVIP (Ombak / Benang / Ballroom).'),
             ],
             [
                 'num'    => '02',
                 'label'  => 'Dekorasi Pelaminan',
                 'title'  => 'Pelaminan Modern 6M & 8M',
-                'desc'   => 'Panggung pelaminan modern berpanel rapi dengan rangkaian bunga segar, chandelier gantung, dan pencahayaan hangat yang menyatu harmonis dengan struktur tenda.',
+                'desc'   => 'Pelaminan modern dengan rangkaian bunga segar, chandelier hangat, dan warna kain yang menyatu dengan plafon tenda — jadi spot foto paling cantik sepanjang resepsi.',
                 'spec'   => 'Paket All-In Tenda + Decor 6M / 8M',
+                'cta'    => 'Cek jadwal & contoh dekor',
                 'image'  => asset('images/landing/pelaminan-modern-8m.webp'),
-                'wa_url' => $makeWaUrl('Halo Admin NK Barokah, saya ingin konsultasi Paket Tenda + Dekorasi Pelaminan 6M / 8M.'),
+                'wa_url' => $makeWaUrl('Halo Admin NK Barokah, saya mau cek jadwal & contoh Paket Tenda + Pelaminan 6M / 8M.'),
             ],
             [
                 'num'    => '03',
-                'label'  => 'Kursi & Tata Ruang Tamu',
+                'label'  => 'Kursi & Area Tamu',
                 'title'  => 'Kursi Futura & Tirai Dinding Rapi',
-                'desc'   => 'Kenyamanan tamu terjaga melalui jajaran kursi Futura bercover putih bersih, tirai dinding berlipat simetris, karpet jalan, serta sirkulasi sejuk kipas blower air.',
+                'desc'   => 'Tamu betah duduk berlama-lama dengan kursi Futura bercover putih bersih, tirai dinding simetris, karpet jalan, plus kipas blower air supaya area tetap sejuk.',
                 'spec'   => 'Kursi Futura + Cover · Blower Air · Tirai Dinding',
+                'cta'    => 'Tanya stok kursi & perlengkapan',
                 'image'  => asset('images/landing/banquet-futura-hall.webp'),
-                'wa_url' => $makeWaUrl('Halo Admin NK Barokah, saya ingin konsultasi kebutuhan kursi Futura, tirai, dan perlengkapan tamu.'),
+                'wa_url' => $makeWaUrl('Halo Admin NK Barokah, saya mau tanya kebutuhan kursi Futura, tirai, dan perlengkapan tamu.'),
             ],
             [
                 'num'    => '04',
-                'label'  => 'Khitanan, Instansi & Indoor',
+                'label'  => 'Lamaran, Khitanan & Gedung',
                 'title'  => 'Hall Prasmanan & Sewa Alat Lepas',
-                'desc'   => 'Mendukung penuh acara khitanan, tasyakuran, instansi, hingga sewa perlengkapan satuan untuk gedung & hotel — lengkap dengan set prasmanan, panggung, sound system, dan genset.',
+                'desc'   => 'Selain pernikahan, kami siap bantu acara lamaran, khitanan, tasyakuran, instansi, sampai sewa alat satuan untuk gedung & hotel — dari meja prasmanan, panggung, hingga genset.',
                 'spec'   => 'Tenda Set 4×6m · Sewa Alat Indoor · Invoice Resmi',
+                'cta'    => 'Cek jadwal acara Anda',
                 'image'  => asset('images/landing/hall-khitanan-prasmanan.webp'),
-                'wa_url' => $makeWaUrl('Halo Admin NK Barokah, saya ingin konsultasi untuk acara Khitanan / Instansi / Sewa Alat Pesta.'),
+                'wa_url' => $makeWaUrl('Halo Admin NK Barokah, saya mau cek jadwal untuk acara Lamaran / Khitanan / Instansi / Sewa Alat.'),
             ],
         ];
 
@@ -168,6 +172,22 @@ class LandingController extends Controller
                 'category' => 'tenda',
                 'tag'      => 'Tenda & Plafon',
                 'caption'  => 'Konstruksi Tenda VVIP Gelombang berlapis dengan kubah cahaya lotus hangat yang memayungi pelaminan klasik ivory pastel.',
+            ],
+            [
+                'id'       => 'vip-tirai-hall',
+                'src'      => asset('images/landing/vip-tirai-hall.webp'),
+                'title'    => 'Tenda VIP Tirai — Hall Champagne & Putih',
+                'category' => 'tenda',
+                'tag'      => 'Tenda & Plafon',
+                'caption'  => 'Hall Tenda VIP bentang luas dengan serutan plafon champagne-putih, lampu fairy lights, bunga gantung botanical, dan barisan kursi Futura rapi.',
+            ],
+            [
+                'id'       => 'vip-tirai-botanical',
+                'src'      => asset('images/landing/vip-tirai-botanical.webp'),
+                'title'    => 'Tenda VIP Tirai — Botanical Chandelier',
+                'category' => 'tenda',
+                'tag'      => 'Tenda & Plafon',
+                'caption'  => 'Detail plafon serut Tenda VIP champagne-putih berpusat pada chandelier bunga & dedaunan segar yang memayungi pelaminan minimalis.',
             ],
         ];
 

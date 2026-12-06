@@ -11,11 +11,11 @@
                         04 — Pilihan Paket
                     </p>
                     <h2 class="font-display text-4xl sm:text-5xl lg:text-[3.4rem] font-medium text-ink leading-[1.06] tracking-tight">
-                        Harga Transparan <span class="italic text-forest">Sesuai Kebutuhan</span>
+                        Pilih Paketnya, <span class="italic text-forest">Harganya Jelas di Depan</span>
                     </h2>
                 </div>
                 <p class="text-xs sm:text-sm text-graphite max-w-sm leading-relaxed">
-                    Berlaku hingga <strong class="text-ink font-semibold">{{ $settings['standard_package_max_days'] ?? 2 }} hari acara</strong> · DP mulai <strong class="font-mono text-ink font-semibold">Rp {{ number_format((float) ($settings['min_dp_amount'] ?? 1000000), 0, ',', '.') }}</strong> setelah konfirmasi jadwal dengan admin.
+                    Sudah termasuk pemakaian hingga <strong class="text-ink font-semibold">{{ $settings['standard_package_max_days'] ?? 2 }} hari acara</strong> · Kunci tanggal cukup DP mulai <strong class="font-mono text-ink font-semibold">Rp {{ number_format((float) ($settings['min_dp_amount'] ?? 1000000), 0, ',', '.') }}</strong>.
                 </p>
             </div>
 
@@ -64,8 +64,8 @@
                         <div class="pt-7 mt-7 border-t border-hairline">
                             <a href="{{ $pkg->wa_url }}" target="_blank" rel="noopener noreferrer"
                                class="w-full py-3.5 px-5 rounded-full bg-white group-hover:bg-forest text-ink group-hover:text-white border border-hairline group-hover:border-forest text-xs font-semibold tracking-wide transition-all duration-300 flex items-center justify-center gap-2">
-                                <span>Tanya {{ $pkg->name }}</span>
-                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"/></svg>
+                                <svg class="w-3.5 h-3.5 text-forest group-hover:text-white transition-colors shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.031 2C6.508 2 2.016 6.492 2.016 12.016c0 1.766.461 3.49 1.337 5.012L2 22l5.102-1.338a9.98 9.98 0 0 0 4.929 1.303h.004c5.522 0 10.015-4.492 10.015-10.016 0-2.675-1.042-5.19-2.933-7.081A9.95 9.95 0 0 0 12.031 2Zm5.851 14.198c-.248.698-1.448 1.336-2.014 1.42-.517.077-1.188.109-1.919-.122-.443-.141-1.012-.329-1.741-.644-3.063-1.324-5.063-4.417-5.216-4.621-.153-.204-1.244-1.656-1.244-3.159 0-1.503.786-2.242 1.066-2.548.279-.306.61-.383.813-.383.204 0 .407.002.585.011.188.009.44-.071.688.526.254.611.864 2.114.94 2.267.076.153.127.331.025.535-.102.204-.153.331-.305.509-.153.178-.321.398-.458.535-.153.153-.312.319-.134.625.178.306.791 1.306 1.699 2.116 1.167 1.041 2.151 1.364 2.456 1.517.306.153.484.127.662-.077.178-.204.764-.892.967-1.198.204-.306.407-.255.687-.153.28.102 1.782.841 2.088.994.306.153.509.229.585.357.076.127.076.739-.172 1.437Z"/></svg>
+                                <span>Cek Tanggal · {{ $pkg->name }}</span>
                             </a>
                         </div>
                     </article>
@@ -76,19 +76,19 @@
             <div class="mt-8 rounded-3xl bg-stone-bg border border-hairline p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6 reveal-up">
                 <div class="space-y-1.5 max-w-2xl">
                     <p class="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-forest">
-                        Indoor / Gedung · {{ $activeAddonsCount }}+ Pilihan Perlengkapan
+                        Acara di Gedung / Indoor · {{ $activeAddonsCount }}+ Item Ready
                     </p>
                     <h3 class="font-display text-2xl sm:text-3xl font-medium text-ink">
-                        Butuh Sewa Alat Pesta Lepas Tanpa Tenda?
+                        Acara di Gedung? Bisa Sewa Alatnya Saja
                     </h3>
                     <p class="text-xs sm:text-sm text-graphite leading-relaxed">
-                        Tersedia sewa satuan kursi Futura, meja taplak, panggung, flooring, karpet, blower air, sound system + genset, hingga set prasmanan untuk acara di gedung atau hotel.
+                        Kursi Futura, meja taplak, panggung, flooring, karpet, blower air, sound system + genset, sampai set prasmanan — semua bisa disewa satuan sesuai kebutuhan.
                     </p>
                 </div>
                 <a href="{{ $waCustomToolsUrl }}" target="_blank" rel="noopener noreferrer"
                    class="px-6 py-3.5 rounded-full bg-forest hover:bg-charcoal text-white text-xs font-semibold tracking-wide transition-all duration-300 inline-flex items-center justify-center gap-2 shrink-0">
-                    <span>Tanya Daftar Alat via WA</span>
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"/></svg>
+                    <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.031 2C6.508 2 2.016 6.492 2.016 12.016c0 1.766.461 3.49 1.337 5.012L2 22l5.102-1.338a9.98 9.98 0 0 0 4.929 1.303h.004c5.522 0 10.015-4.492 10.015-10.016 0-2.675-1.042-5.19-2.933-7.081A9.95 9.95 0 0 0 12.031 2Zm5.851 14.198c-.248.698-1.448 1.336-2.014 1.42-.517.077-1.188.109-1.919-.122-.443-.141-1.012-.329-1.741-.644-3.063-1.324-5.063-4.417-5.216-4.621-.153-.204-1.244-1.656-1.244-3.159 0-1.503.786-2.242 1.066-2.548.279-.306.61-.383.813-.383.204 0 .407.002.585.011.188.009.44-.071.688.526.254.611.864 2.114.94 2.267.076.153.127.331.025.535-.102.204-.153.331-.305.509-.153.178-.321.398-.458.535-.153.153-.312.319-.134.625.178.306.791 1.306 1.699 2.116 1.167 1.041 2.151 1.364 2.456 1.517.306.153.484.127.662-.077.178-.204.764-.892.967-1.198.204-.306.407-.255.687-.153.28.102 1.782.841 2.088.994.306.153.509.229.585.357.076.127.076.739-.172 1.437Z"/></svg>
+                    <span>Cek Stok &amp; Harga Alat</span>
                 </a>
             </div>
 
